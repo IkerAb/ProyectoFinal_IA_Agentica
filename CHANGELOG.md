@@ -5,6 +5,26 @@ los evals** debe quedar aquí explícito (qué se cambió, en qué agente, por q
 
 ## [Sin publicar]
 
+### Completar la propuesta (Iker, con Claude Code) — rama `iker/completar-propuesta`
+Implementa lo que la Entrega 1 prometía y faltaba. Toca archivos de Meyer y Elías: **revísenlo
+en el PR** y ajusten instrucciones a su gusto.
+- **Datos públicos:** `cargar_reales()` implementado (detección de archivos y columnas de
+  CONAPO/SEP, filtro a secundaria/bachillerato activos). Tablas nuevas `servicios_gobierno` y
+  `directorio_institucional` (opcionales con datos reales; simuladas en `--demo`).
+- **Evaluador (Meyer):** herramientas MCP `municipios_sin_cobertura` (puntaje calculado en
+  código), `cobertura_gobierno`, `comparar_municipios`, `ficha_para_experto` (contrato con el
+  Experto). RAG de Centros Amigables etiquetado por estado. Instrucciones con proceso y formato.
+- **Contactador (Elías):** procesos de contacto (`procesos_contacto`, etapas), herramientas
+  `directorio_contactos`, `planear_proceso_contacto`, `estado_proceso`, `contactos_pendientes`;
+  `enviar_correo` valida destinatario contra el directorio, programa contra el catálogo y bloquea
+  duplicados (90 días). Instrucciones con plantilla de tono.
+- **Orquestación:** `root_agent` es ahora un coordinador (`LlmAgent`) con rutas `intervencion`
+  (pipeline), `consulta_datos`, `consulta_fundacion` y `seguimiento`. Fábricas `crear_*()`.
+- **Evals:** 15 casos escritos sobre los datos demo; `--sin-coordinador` y columna `aprobacion_ok`.
+- **Pruebas:** `tests/test_herramientas.py` (11 pruebas, sin Gemini).
+- **Esquema de `fundacion.db`:** tabla `procesos_contacto`; `contactos` agrega `proceso_id` y
+  `seguimiento_programado` → regenerar con `scripts/generar_datos_sinteticos.py`.
+
 ### Experto de la Fundación v1 (Iker)
 - Datos verificados de México Vivo en `datos/fundacion/` (6 programas, cifras 2023, fuentes
   externas), indexados en la colección RAG `programas` (`scripts/ingest.py` ahora lee `.jsonl`).

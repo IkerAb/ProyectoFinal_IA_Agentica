@@ -5,11 +5,11 @@ Uso:
   python scripts/ingest.py centros_amigables datos/documentos/centros_amigables/  # PDFs
 
 Soporta:
-  - *.pdf   → fragmentos por página; metadatos: archivo, pagina
+  - *.pdf   → fragmentos por página; metadatos: archivo, pagina, estado (entidad detectada en la
+              página; si no aparece ninguna se hereda la de la página anterior, porque el
+              directorio agrupa los centros por entidad)
   - *.jsonl → un fragmento por registro (catálogo de programas); metadatos: archivo, program_id, fuente
 
-TODO (Meyer): para el Directorio de Centros Amigables, detectar el estado de cada página y
-guardarlo en el metadato 'estado' (permite filtrar en buscar_centros_amigables).
 """
 
 import json
@@ -19,7 +19,7 @@ from pathlib import Path
 RAIZ = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(RAIZ))
 
-from mexico_vivo.tools.rag import _cliente, embed  # noqa: E402
+from mexico_vivo.tools.rag import _cliente, detectar_estado, embed  # noqa: E402
 
 TAM, SOLAPE = 1200, 200  # caracteres
 
@@ -51,10 +51,16 @@ def desde_jsonl(ruta: Path):
 def desde_pdf(ruta: Path):
     import pymupdf4llm
 
+    estado_actual = ""
     for p in pymupdf4llm.to_markdown(str(ruta), page_chunks=True):
         num = p["metadata"].get("page") or p["metadata"].get("page_number")
+        # el encabezado de la página manda; si no trae entidad, se hereda la anterior
+        estado_actual = detectar_estado(p["text"][:400]) or estado_actual
         for j, trozo in enumerate(trocear(p["text"])):
-            yield f"{ruta.stem}-p{num}-{j}", trozo, {"archivo": ruta.name, "pagina": num}
+            meta = {"archivo": ruta.name, "pagina": num}
+            if estado_actual:
+                meta["estado"] = estado_actual
+            yield f"{ruta.stem}-p{num}-{j}", trozo, meta
 
 
 def main(coleccion: str, carpeta: Path) -> None:

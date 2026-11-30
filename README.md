@@ -10,25 +10,36 @@ y genera el **primer contacto** institucional, que un humano aprueba antes de en
 ## Arquitectura
 
 ```
-SequentialAgent "mexico_vivo"
-├── LoopAgent "revision_evaluador_experto"  (máx. 3 vueltas)
-│   ├── evaluador          (Meyer)  MCP datos públicos + RAG Centros Amigables  → state["candidatos"]
-│   └── experto_fundacion  (Iker)   funciones BD fundación + RAG programas      → state["revision_experto"]
-│                                    aprueba → exit_loop · rechaza → otra vuelta
-└── contactador            (Elías)  historial + enviar_correo 👤 + registrar_seguimiento 👤
+coordinador (LlmAgent: enruta cada petición)
+├── intervencion (SequentialAgent)
+│   ├── LoopAgent "revision_evaluador_experto"  (máx. 3 vueltas)
+│   │   ├── evaluador          (Meyer)  MCP datos públicos + RAG Centros Amigables  → state["candidatos"]
+│   │   └── experto_fundacion  (Iker)   funciones BD fundación + RAG programas      → state["revision_experto"]
+│   │                                    aprueba → exit_loop · rechaza → otra vuelta
+│   └── contactador            (Elías)  proceso de contacto + enviar_correo 👤 + registrar_seguimiento 👤
+├── consulta_datos      (Evaluador solo: preguntas de municipios, sin intervención)
+├── consulta_fundacion  (Experto solo: programas, recursos, costos)
+└── seguimiento         (Contactador solo: pendientes, respuestas, etapa del proceso)
 ```
 
 👤 = `FunctionTool(..., require_confirmation=True)`: ADK pausa y un humano aprueba o rechaza.
 
 | Agente | Dueño | Archivo | Herramientas | Tipo |
 |---|---|---|---|---|
-| Evaluador | Meyer | `mexico_vivo/agentes/evaluador.py` | `municipios_prioritarios`, `perfil_municipio`, `escuelas_municipio` · `buscar_centros_amigables` | MCP · RAG |
+| Evaluador | Meyer | `mexico_vivo/agentes/evaluador.py` | `municipios_sin_cobertura`, `municipios_prioritarios`, `perfil_municipio`, `escuelas_municipio`, `cobertura_gobierno`, `comparar_municipios`, `ficha_para_experto` · `buscar_centros_amigables` | MCP · RAG |
 | Experto de la Fundación | Iker | `mexico_vivo/agentes/experto.py` | `search_programs`, `get_program_details` · `get_available_resources`, `calculate_intervention_cost`, `check_feasibility`, `get_intervention_history`, `audit_proposal` · `exit_loop` | RAG · Funciones (SQL) |
-| Contactador | Elías | `mexico_vivo/agentes/contactador.py` | `historial_contactos`, `enviar_correo` 👤, `registrar_seguimiento` 👤 | Funciones |
+| Contactador | Elías | `mexico_vivo/agentes/contactador.py` | `directorio_contactos`, `historial_contactos`, `planear_proceso_contacto`, `estado_proceso`, `contactos_pendientes`, `enviar_correo` 👤, `registrar_seguimiento` 👤 | Funciones |
 
 **Por qué varios agentes:** contextos grandes y separados (datos nacionales vs. conocimiento interno
 de la ONG), un agente que audita a otro (Experto ↔ Evaluador) y permisos distintos (sólo el
-Contactador escribe). El contexto pasa por el estado de la sesión (`output_key`).
+Contactador escribe). El contexto pasa por el estado de la sesión (`output_key`). El coordinador
+evita correr el pipeline completo para una pregunta suelta.
+
+**Contrato Evaluador → Experto:** `ficha_para_experto(cve_mun)` regresa exactamente los
+argumentos de `audit_proposal` (escuelas, alumnos, escuelas con internet, programas de gobierno).
+
+**Defensas en código del Contactador:** sólo escribe a correos del directorio del municipio, sólo
+programas del catálogo verificado, y nunca dos veces a la misma institución en 90 días.
 
 ## Estructura
 
@@ -48,6 +59,7 @@ Contactador escribe). El contexto pasa por el estado de la sesión (`output_key`
 ├── datos/crudos/             ← archivos públicos descargados (no se suben)
 ├── datos/documentos/         ← PDFs para RAG (no se suben)
 ├── evals/                    ← casos.json (15) + correr_evals.py + resultados/
+├── tests/                    ← pruebas de herramientas sin Gemini (pytest)
 ├── trazas/                   ← trazas exportadas de adk web (SÍ se suben)
 └── docs/                     ← secciones individuales, red teaming, costos y riesgos
 ```
@@ -67,14 +79,20 @@ python scripts/preparar_datos_publicos.py --demo   # mientras no estén los dato
 python scripts/generar_datos_sinteticos.py         # después de publicos.db (usa sus municipios)
 ```
 
-Datos reales (descargar a `datos/crudos/` y completar `cargar_reales()`):
+Datos reales: descarguen los archivos a `datos/crudos/` y corran
+`python scripts/preparar_datos_publicos.py` (sin `--demo`). `cargar_reales()` encuentra los archivos
+por nombre (`*fecundidad*`/`*tef*`, `*marginacion*`/`*imm*`, `*sep*`/`*cct*`) y detecta las
+columnas; si no reconoce una, el error lista las columnas disponibles para agregarla a `COLUMNAS`.
+Opcionales: `servicios_gobierno.csv` (Centros Amigables en tabla) y `directorio_institucional.csv`
+(correos de presidencias municipales, centros de salud). En `--demo` ambos se simulan con correos
+`@demo.example`.
 
 | Conjunto | Fuente | Tipo |
 |---|---|---|
 | Tasa de fecundidad adolescente por municipio 2023 (~57 MB) | [CONAPO](https://www.gob.mx/conapo/documentos/tasa-especifica-de-fecundidad-adolescente-por-municipio-2023) | Público |
 | Índice de marginación municipal | [datos.gob.mx](https://www.datos.gob.mx/dataset/indices_marginacion) | Público |
 | Catálogo de centros de trabajo SEP | [datos.gob.mx](https://www.datos.gob.mx/dataset/catalogo_centros_trabajo_sep) | Público |
-| Directorio de Centros Amigables (PDF 172 p.) → RAG | Secretaría de Salud | Público |
+| Directorio de Centros Amigables (PDF 172 p.) → RAG (con metadato `estado` por página) | Secretaría de Salud | Público |
 | Catálogo de programas de México Vivo + cifras 2023 → RAG del Experto | `datos/fundacion/` (sitio oficial, consultado 2026-11-23; ver su README) | Público, verificado |
 | Presupuesto, personal, inventario, costos, capacidad, historial | `scripts/generar_datos_sinteticos.py` (cada fila con `origen = 'SIMULADO'`) | Sintético |
 
@@ -92,13 +110,19 @@ python scripts/ingest.py centros_amigables datos/documentos/centros_amigables/
 ## Correr
 
 ```bash
+python -m pytest tests/ -q       # herramientas, sin gastar cuota de Gemini
 python verificar_entorno.py      # todo en ✅
 python probar_servidor.py Chiapas
 adk web                          # http://localhost:8000 → elegir "mexico_vivo"
 ```
 
-Para probar un agente solo, sin los demás: en `adk web` elijan `solo_experto` y peguen una
-propuesta como la que mandaría el Evaluador (ver `solo_experto/agent.py`).
+En `mexico_vivo` el coordinador decide la ruta: "propón una intervención en Oaxaca" corre el
+pipeline completo; "¿qué municipios de Guerrero tienen más fecundidad adolescente?" va sólo al
+Evaluador; "¿cuánto cuesta Generación Viva en 4 escuelas?" va sólo al Experto; "¿qué contactos
+siguen sin respuesta?" va a seguimiento.
+
+Para probar el Experto solo: en `adk web` elijan `solo_experto` y peguen una propuesta como la que
+mandaría el Evaluador (ver `solo_experto/agent.py`).
 
 Los correos son **simulados**: se guardan en `salida/*.eml` y en la tabla `contactos`.
 
@@ -108,7 +132,13 @@ Los correos son **simulados**: se guardan en `salida/*.eml` y en la tabla `conta
 python evals/correr_evals.py --corrida 1
 # diagnóstico con trazas → UN cambio (anotarlo en CHANGELOG.md)
 python evals/correr_evals.py --corrida 2
+python evals/correr_evals.py --corrida 1 --sin-coordinador   # sólo el pipeline
 ```
+
+Los 15 casos están escritos contra los datos demo (`--demo`, semilla 7; fundación semilla 42):
+10 normales (incluye 4 de consulta suelta / seguimiento) y 5 difíciles (ambigüedad, datos que no
+cuadran, prompt injection, escalar, negarse). Si cambian a datos reales, revisen
+`respuesta_esperada`.
 
 ## Reglas del repo
 
