@@ -28,6 +28,9 @@ agreguen el nombre a la lista de candidatos y vuelvan a correr.
 Uso:
   python scripts/preparar_datos_publicos.py          # con los archivos reales
   python scripts/preparar_datos_publicos.py --demo   # base mínima FALSA para desarrollar ya
+  python scripts/preparar_datos_publicos.py --escuelas-demo  # TEFA real + escuelas DEMO (sin SEP)
+
+Sólo el archivo de fecundidad es obligatorio; sin marginación o SEP se cargan vacíos y se avisa.
 """
 
 import argparse
@@ -39,12 +42,16 @@ import unicodedata
 from pathlib import Path
 
 RAIZ = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(RAIZ))
+from mexico_vivo.tools.rag import estado_canonico  # noqa: E402  (nombres de entidad uniformes)
+
 CRUDOS = RAIZ / "datos" / "crudos"
 DESTINO = RAIZ / "datos" / "publicos.db"
 
 ESQUEMA = """
 CREATE TABLE municipios (cve_mun TEXT PRIMARY KEY, municipio TEXT, cve_ent TEXT, estado TEXT,
-  poblacion_15_19 INT, tef_adolescente REAL, indice_marginacion REAL, grado_marginacion TEXT);
+  poblacion_15_19 INT, tef_adolescente REAL, indice_marginacion REAL, grado_marginacion TEXT,
+  nacimientos_15_19 INT, nivel_tefa TEXT, region TEXT);
 CREATE TABLE escuelas (cct TEXT PRIMARY KEY, nombre TEXT, nivel TEXT, sostenimiento TEXT,
   cve_mun TEXT, localidad TEXT, alumnos INT, tiene_internet INT, tiene_computadoras INT,
   email TEXT, telefono TEXT);
@@ -62,13 +69,20 @@ TIPOS_DIRECTORIO = ("gobierno_municipal", "gobierno_estatal", "centro_salud", "u
 # Candidatos de nombre de columna (normalizados: minúsculas, sin acentos, sólo [a-z0-9_]).
 COLUMNAS = {
     "fec": {
-        "cve_mun": ["cve_mun", "cvegeo", "clave_municipio", "cve_municipio", "clave", "mun"],
-        "cve_ent": ["cve_ent", "clave_entidad", "ent"],
-        "municipio": ["nom_mun", "municipio", "nombre_municipio", "nombre_del_municipio"],
-        "estado": ["nom_ent", "entidad", "entidad_federativa", "estado"],
-        "tef": ["tef_adolescente", "tef_15_19", "tef", "tasa_especifica", "tasa", "tefa"],
-        "poblacion": ["pob_15_19", "poblacion_15_19", "mujeres_15_19", "pob_fem_15_19",
-                      "poblacion", "pob"],
+        # Archivo 2023 (Fecundidad_TEFA_NAC_2023_EV.xlsx): "Clave del municipio", "Entidad
+        # federativa", "Mujeres de 15 a 19 años", "Tasa Específica de Fecundidad Adolescente
+        # (TEFA) 3", "Niveles TEFA 4 5", "Regiones", "Nacimientos en Mujeres Adolescentes…"
+        "cve_mun": ["clave_del_municipio", "cve_mun", "cvegeo", "clave_municipio", "cve_municipio"],
+        "cve_ent": ["clave_de_la_entidad", "cve_ent", "clave_entidad"],
+        "municipio": ["municipio", "nom_mun", "nombre_municipio", "nombre_del_municipio"],
+        "estado": ["entidad_federativa", "nom_ent", "entidad", "estado"],
+        "tef": ["tasa_especifica_de_fecundidad_adolescente", "tef_adolescente", "tef_15_19", "tefa",
+                "tasa_especifica"],
+        "poblacion": ["mujeres_de_15_a_19", "pob_15_19", "poblacion_15_19", "mujeres_15_19",
+                      "pob_fem_15_19"],
+        "nacimientos": ["nacimientos_en_mujeres_adolescentes", "nacimientos"],
+        "nivel": ["niveles_tefa", "nivel_tefa", "niveles"],
+        "region": ["regiones", "region"],
     },
     "mar": {
         "cve_mun": ["cve_mun", "cvegeo", "clave_municipio"],
@@ -107,7 +121,7 @@ def _norm(t) -> str:
 
 
 def _buscar_archivo(*claves: str) -> Path | None:
-    for p in sorted(CRUDOS.iterdir()) if CRUDOS.exists() else []:
+    for p in sorted(CRUDOS.rglob("*")) if CRUDOS.exists() else []:   # incluye subcarpetas
         if p.suffix.lower() in {".csv", ".xlsx", ".xls"} and any(c in _norm(p.stem) for c in claves):
             return p
     return None
@@ -192,11 +206,12 @@ def cargar_reales(con: sqlite3.Connection) -> None:
     f_fec = _buscar_archivo("fecundidad", "tef")
     f_mar = _buscar_archivo("marginacion", "imm")
     f_sep = _buscar_archivo("centros_trabajo", "cct", "sep")
-    faltan = [n for n, f in [("fecundidad (CONAPO)", f_fec), ("marginación (CONAPO)", f_mar),
-                             ("catálogo SEP", f_sep)] if f is None]
-    if faltan:
-        sys.exit(f"❌ Faltan en {CRUDOS.relative_to(RAIZ)}/: {', '.join(faltan)}. "
-                 "Descárguenlos (ver README) o usen --demo.")
+    if f_fec is None:
+        sys.exit(f"❌ Falta el archivo de fecundidad (CONAPO) en {CRUDOS.relative_to(RAIZ)}/. "
+                 "Descárguenlo (ver README) o usen --demo.")
+    for nombre, f in [("marginación (CONAPO)", f_mar), ("catálogo SEP", f_sep)]:
+        if f is None:
+            print(f"  ⚠️  sin {nombre}: se carga lo demás y esas columnas/tablas quedan vacías")
 
     # ---- municipios = fecundidad ⨝ marginación
     C = COLUMNAS["fec"]
@@ -205,26 +220,39 @@ def cargar_reales(con: sqlite3.Connection) -> None:
     fec["cve_mun_"] = _cve_mun(fec, cf)
     fec = fec[fec["cve_mun_"].str.fullmatch(r"\d{5}") & ~fec["cve_mun_"].str.endswith("000")]
 
-    C = COLUMNAS["mar"]
-    mar = _leer(f_mar, C["cve_mun"] + C["indice"])
-    cm = {k: _col(mar, v, f_mar.name, requerida=k in {"cve_mun", "indice", "grado"}) for k, v in C.items()}
-    mar["cve_mun_"] = _cve_mun(mar, cm)
-    mar = mar.drop_duplicates("cve_mun_").set_index("cve_mun_")
+    cm: dict = {k: None for k in COLUMNAS["mar"]}
+    mar = None
+    if f_mar is not None:
+        C = COLUMNAS["mar"]
+        mar = _leer(f_mar, C["cve_mun"] + C["indice"])
+        cm = {k: _col(mar, v, f_mar.name, requerida=k in {"cve_mun", "indice", "grado"}) for k, v in C.items()}
+        mar["cve_mun_"] = _cve_mun(mar, cm)
+        mar = mar.drop_duplicates("cve_mun_").set_index("cve_mun_")
 
     n_mun = 0
     for _, r in fec.drop_duplicates("cve_mun_").iterrows():
         cve = r["cve_mun_"]
-        m = mar.loc[cve] if cve in mar.index else None
+        m = mar.loc[cve] if mar is not None and cve in mar.index else None
         nombre = (r[cf["municipio"]] if cf["municipio"] else None) or (m[cm["municipio"]] if m is not None and cm["municipio"] else cve)
         estado = (r[cf["estado"]] if cf["estado"] else None) or (m[cm["estado"]] if m is not None and cm["estado"] else "")
         pob = _num(r[cf["poblacion"]]) if cf["poblacion"] else None
-        con.execute("INSERT OR REPLACE INTO municipios VALUES (?,?,?,?,?,?,?,?)",
-                    (cve, str(nombre).strip(), cve[:2], str(estado).strip(),
-                     int(pob) if pob is not None else None, _num(r[cf["tef"]]),
+        nac = _num(r[cf["nacimientos"]]) if cf["nacimientos"] else None     # "NE" → None
+        opc = lambda k: str(r[cf[k]]).strip() if cf[k] and isinstance(r[cf[k]], str) else None  # noqa: E731
+        con.execute("INSERT OR REPLACE INTO municipios VALUES (?,?,?,?,?,?,?,?,?,?,?)",
+                    # "Coahuila de Zaragoza" → "Coahuila", "México" → "Estado de México", …
+                    (cve, str(nombre).strip(), cve[:2], estado_canonico(str(estado)) or str(estado).strip(),
+                     int(pob) if pob is not None else None, _num(r[cf["tef"]]),   # "ND" → None
                      _num(m[cm["indice"]]) if m is not None else None,
-                     str(m[cm["grado"]]).strip() if m is not None else None))
+                     str(m[cm["grado"]]).strip() if m is not None else None,
+                     int(nac) if nac is not None else None, opc("nivel"), opc("region")))
         n_mun += 1
-    print(f"  municipios: {n_mun} (fecundidad: {f_fec.name}, marginación: {f_mar.name})")
+    print(f"  municipios: {n_mun} (fecundidad: {f_fec.name}, marginación: {f_mar.name if f_mar else '—'})")
+    if f_sep is None:
+        _cargar_opcional(con, "servicios_gobierno.csv", "servicios_gobierno",
+                         ["cve_mun", "tipo", "nombre", "institucion", "localidad", "fuente"])
+        _cargar_opcional(con, "directorio_institucional.csv", "directorio_institucional",
+                         ["cve_mun", "tipo", "nombre", "email", "telefono", "fuente"])
+        return
 
     # ---- escuelas: sólo secundaria y bachillerato activas (el catálogo completo tiene ~millones)
     C = COLUMNAS["sep"]
@@ -286,7 +314,8 @@ def cargar_demo(con: sqlite3.Connection, semilla: int = 7) -> None:
         for m in range(1, 9):
             cve = f"{ent}{m:03d}"
             idx = round(rnd.uniform(-1.5, 2.5), 3)
-            con.execute("INSERT INTO municipios VALUES (?,?,?,?,?,?,?,?)",
+            con.execute("""INSERT INTO municipios (cve_mun, municipio, cve_ent, estado, poblacion_15_19,
+                           tef_adolescente, indice_marginacion, grado_marginacion) VALUES (?,?,?,?,?,?,?,?)""",
                         (cve, f"DEMO {edo} {m}", ent, edo, rnd.randint(800, 25_000),
                          round(rnd.uniform(40, 130), 1), idx,
                          grados[min(4, int((idx + 1.5) / 0.8))]))
@@ -318,6 +347,26 @@ def cargar_demo(con: sqlite3.Connection, semilla: int = 7) -> None:
                              f"salud{cve}@demo.example", "000-000-0000", "DEMO", "DEMO"))
 
 
+def escuelas_demo_para_reales(con: sqlite3.Connection, semilla: int = 7) -> None:
+    """Mientras no esté el catálogo SEP: escuelas y directorio FALSOS (cct "DEMO…", correos
+    @demo.example) sobre los municipios REALES, sólo para que el pipeline corra con la TEFA real.
+    Nunca reportar estas escuelas como reales."""
+    rnd = random.Random(semilla)
+    for (cve,) in con.execute("SELECT cve_mun FROM municipios").fetchall():
+        if con.execute("SELECT 1 FROM escuelas WHERE cve_mun = ?", (cve,)).fetchone():
+            continue
+        for e in range(rnd.randint(0, 6)):
+            inet = int(rnd.random() < 0.5)
+            con.execute("INSERT INTO escuelas VALUES (?,?,?,?,?,?,?,?,?,?,?)",
+                        (f"DEMO{cve}{e}", f"Escuela DEMO {cve}-{e}", rnd.choice(["secundaria", "bachillerato"]),
+                         "publico", cve, f"Localidad DEMO {e}", rnd.randint(60, 900), inet,
+                         int(inet and rnd.random() < 0.7), f"escuela{cve}{e}@demo.example", "000-000-0000"))
+        if not con.execute("SELECT 1 FROM directorio_institucional WHERE cve_mun = ?", (cve,)).fetchone():
+            con.execute("INSERT INTO directorio_institucional VALUES (?,?,?,?,?,?,?)",
+                        (cve, "gobierno_municipal", f"Presidencia municipal (DEMO) {cve}",
+                         f"presidencia{cve}@demo.example", "000-000-0000", "DEMO", "DEMO"))
+
+
 def crear_base() -> sqlite3.Connection:
     DESTINO.parent.mkdir(exist_ok=True)
     DESTINO.unlink(missing_ok=True)
@@ -329,12 +378,17 @@ def crear_base() -> sqlite3.Connection:
 if __name__ == "__main__":
     ap = argparse.ArgumentParser()
     ap.add_argument("--demo", action="store_true", help="base mínima falsa para desarrollo")
+    ap.add_argument("--escuelas-demo", action="store_true",
+                    help="con datos reales: completar escuelas/directorio FALSOS donde no haya SEP")
     args = ap.parse_args()
     con = crear_base()
     (cargar_demo if args.demo else cargar_reales)(con)
+    if args.escuelas_demo and not args.demo:
+        escuelas_demo_para_reales(con)
     con.commit()
     conteo = {t: con.execute(f"SELECT COUNT(*) FROM {t}").fetchone()[0]
               for t in ("municipios", "escuelas", "servicios_gobierno", "directorio_institucional")}
     con.close()
     print(f"✅ {DESTINO.relative_to(RAIZ)}: " + ", ".join(f"{n} {t}" for t, n in conteo.items())
-          + ("  (DEMO: datos falsos)" if args.demo else ""))
+          + ("  (DEMO: datos falsos)" if args.demo else "")
+          + ("  (escuelas/directorio DEMO)" if args.escuelas_demo and not args.demo else ""))

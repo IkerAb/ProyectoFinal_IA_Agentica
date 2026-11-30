@@ -26,7 +26,7 @@ coordinador (LlmAgent: enruta cada petición)
 
 | Agente | Dueño | Archivo | Herramientas | Tipo |
 |---|---|---|---|---|
-| Evaluador | Meyer | `mexico_vivo/agentes/evaluador.py` | `municipios_sin_cobertura`, `municipios_prioritarios`, `perfil_municipio`, `escuelas_municipio`, `cobertura_gobierno`, `comparar_municipios`, `ficha_para_experto` · `buscar_centros_amigables` | MCP · RAG |
+| Evaluador | Meyer | `mexico_vivo/agentes/evaluador.py` | `municipios_sin_cobertura`, `municipios_prioritarios`, `perfil_municipio`, `escuelas_municipio`, `cobertura_gobierno`, `comparar_municipios`, `ficha_para_experto` · `buscar_centros_amigables`, `buscar_fecundidad` | MCP · RAG |
 | Experto de la Fundación | Iker | `mexico_vivo/agentes/experto.py` | `search_programs`, `get_program_details` · `get_available_resources`, `calculate_intervention_cost`, `check_feasibility`, `get_intervention_history`, `audit_proposal` · `exit_loop` | RAG · Funciones (SQL) |
 | Contactador | Elías | `mexico_vivo/agentes/contactador.py` | `directorio_contactos`, `historial_contactos`, `planear_proceso_contacto`, `estado_proceso`, `contactos_pendientes`, `enviar_correo` 👤, `registrar_seguimiento` 👤 | Funciones |
 
@@ -89,7 +89,8 @@ Opcionales: `servicios_gobierno.csv` (Centros Amigables en tabla) y `directorio_
 
 | Conjunto | Fuente | Tipo |
 |---|---|---|
-| Tasa de fecundidad adolescente por municipio 2023 (~57 MB) | [CONAPO](https://www.gob.mx/conapo/documentos/tasa-especifica-de-fecundidad-adolescente-por-municipio-2023) | Público |
+| Tasa de fecundidad adolescente por municipio 2023 (`Fecundidad_TEFA_NAC_2023_EV.rar`, 1 MB → Excel con 2,475 municipios) | [CONAPO](https://www.gob.mx/conapo/documentos/tasa-especifica-de-fecundidad-adolescente-por-municipio-2023) | Público, **probado** |
+| Metodología de la TEFA municipal 2023 (PDF, 10 p.) → RAG | [CONAPO](https://www.gob.mx/cms/uploads/attachment/file/1005422/Metodologia_TEFA_mun5_Final_25062025.pdf) | Público |
 | Índice de marginación municipal | [datos.gob.mx](https://www.datos.gob.mx/dataset/indices_marginacion) | Público |
 | Catálogo de centros de trabajo SEP | [datos.gob.mx](https://www.datos.gob.mx/dataset/catalogo_centros_trabajo_sep) | Público |
 | Directorio de Centros Amigables (PDF 172 p.) → RAG (con metadato `estado` por página) | Secretaría de Salud | Público |
@@ -100,12 +101,36 @@ Opcionales: `servicios_gobierno.csv` (Centros Amigables en tabla) y `directorio_
 > Generación Viva, PARESS y Hablemos de sexo y amor; para ASSI Vivo, Empresa Viva e Incidencias el
 > Experto debe responder `INFORMACIÓN NO DISPONIBLE`.
 
+### Datos reales de CONAPO (probado)
+
+```bash
+mkdir -p datos/crudos/conapo_tefa && cd datos/crudos/conapo_tefa
+curl -LO https://conapo.segob.gob.mx/work/models/CONAPO/Datos_Abiertos/SaludSexualyReproductiva/Fecundidad_TEFA_NAC_2023_EV.rar
+curl -LO https://www.gob.mx/cms/uploads/attachment/file/1005422/Metodologia_TEFA_mun5_Final_25062025.pdf
+bsdtar -xf Fecundidad_TEFA_NAC_2023_EV.rar      # macOS trae bsdtar; en Linux: unar o 7z
+cd ../../..
+python scripts/preparar_datos_publicos.py --escuelas-demo   # TEFA real + escuelas DEMO mientras no esté la SEP
+```
+
+Sólo el archivo de fecundidad es obligatorio. Sin marginación el puntaje del Evaluador pondera sólo
+TEFA y escuelas; sin catálogo SEP no hay escuelas (por eso `--escuelas-demo`, que crea escuelas
+`DEMO…` con correos `@demo.example` sobre los municipios reales). Los evals siguen escritos sobre
+`--demo`: regresen a `--demo` antes de correrlos.
+
 RAG:
 
 ```bash
 python scripts/ingest.py programas datos/fundacion/
 python scripts/ingest.py centros_amigables datos/documentos/centros_amigables/
+python scripts/dividir_dataset_rag.py          # requiere publicos.db con datos REALES (ver arriba)
+python scripts/ingest.py conapo_tefa datos/documentos/conapo_tefa/
 ```
+
+`dividir_dataset_rag.py` parte el dataset de CONAPO en 2,730 fragmentos con metadatos para filtrar:
+uno por municipio (2,475), uno por región CONAPO dentro de cada estado (222), uno por estado (32),
+uno nacional y uno de definiciones (niveles, ND, NE). Más la metodología en PDF (22 fragmentos).
+El RAG es para contexto en lenguaje natural (`buscar_fecundidad`); los rankings siguen saliendo
+por SQL/MCP.
 
 ## Correr
 

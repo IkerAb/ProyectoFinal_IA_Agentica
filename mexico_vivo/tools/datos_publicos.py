@@ -26,7 +26,7 @@ def municipios_prioritarios(estado: str = "", top_n: int = 10) -> dict:
         dict con 'municipios': cve_mun, municipio, estado, tef_adolescente, grado_marginacion.
     """
     top_n = max(1, min(int(top_n), 25))
-    sql = """SELECT cve_mun, municipio, estado, poblacion_15_19, tef_adolescente,
+    sql = """SELECT cve_mun, municipio, estado, region, poblacion_15_19, tef_adolescente, nivel_tefa,
                     indice_marginacion, grado_marginacion
              FROM municipios
              WHERE (? = '' OR estado LIKE ?)
@@ -239,7 +239,8 @@ def ficha_para_experto(cve_mun: str) -> dict:
             WHERE cve_mun = ? AND nivel IN ({",".join("?" * len(NIVELES_OBJETIVO))})
             ORDER BY alumnos DESC LIMIT 10""", (cve_mun, *NIVELES_OBJETIVO), base="publicos")
     return {"status": "ok", "cve_mun": cve_mun, "municipio": m["municipio"], "estado": m["estado"],
-            "tef_adolescente": m["tef_adolescente"], "grado_marginacion": m["grado_marginacion"],
+            "tef_adolescente": m["tef_adolescente"], "nivel_tefa": m.get("nivel_tefa"),
+            "region": m.get("region"), "grado_marginacion": m["grado_marginacion"],
             **_resumen_escuelas(cve_mun),
             "programas_gobierno": "; ".join(f"{s['tipo']}: {s['nombre']} ({s['institucion']})"
                                             for s in srv),

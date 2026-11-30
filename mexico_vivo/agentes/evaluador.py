@@ -6,7 +6,7 @@ cobertura del gobierno que ya existe (RAG Centros Amigables) y escuelas disponib
 Herramientas:
   - MCP  → servidor_mcp.py (municipios_sin_cobertura, municipios_prioritarios, perfil_municipio,
            escuelas_municipio, cobertura_gobierno, comparar_municipios, ficha_para_experto)
-  - RAG  → buscar_centros_amigables
+  - RAG  → buscar_centros_amigables, buscar_fecundidad (CONAPO TEFA dividida + metodología)
 Escribe en el estado: state["candidatos"]  (lo lee el Experto)
 Lee del estado:       state["revision_experto"] (si el Experto rechazó, para corregir)
 """
@@ -18,7 +18,7 @@ from google.adk.tools.mcp_tool import McpToolset, StdioConnectionParams
 from mcp import StdioServerParameters
 
 from ..config import CONFIG_GENERACION, PROJECT_DIR, modelo
-from ..tools.rag import buscar_centros_amigables
+from ..tools.rag import buscar_centros_amigables, buscar_fecundidad
 
 
 def _mcp_datos_publicos() -> McpToolset:
@@ -43,6 +43,8 @@ gobierno. NO eliges el programa ni contactas a nadie: eso lo hacen el Experto y 
 - comparar_municipios (MCP): para decidir entre candidatos parecidos.
 - cobertura_gobierno (MCP) + buscar_centros_amigables (RAG del directorio oficial): qué servicios
   del gobierno ya existen. Si el RAG encuentra un Centro Amigable, cítalo como [archivo, p. N].
+- buscar_fecundidad (RAG, CONAPO TEFA 2023 + metodología): contexto regional/estatal y qué
+  significa cada nivel. NO la uses para ordenar municipios; para eso están las herramientas MCP.
 - ficha_para_experto (MCP): úsala SIEMPRE para cada candidato final; trae los datos exactos que
   el Experto necesita para auditar.
 - Si una herramienta falla o regresa vacío, dilo; nunca rellenes con datos inventados.
@@ -91,7 +93,7 @@ def crear_evaluador(nombre: str = "evaluador") -> Agent:
         description="Propone municipios candidatos según necesidad, cobertura de gobierno y escuelas; "
                     "también responde preguntas sobre datos públicos de municipios.",
         instruction=INSTRUCTION,
-        tools=[_mcp_datos_publicos(), buscar_centros_amigables],
+        tools=[_mcp_datos_publicos(), buscar_centros_amigables, buscar_fecundidad],
         output_key="candidatos",
         generate_content_config=CONFIG_GENERACION,
     )

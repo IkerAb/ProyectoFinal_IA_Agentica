@@ -3,12 +3,15 @@
 Uso:
   python scripts/ingest.py programas         datos/fundacion/                  # catálogo verificado (.jsonl)
   python scripts/ingest.py centros_amigables datos/documentos/centros_amigables/  # PDFs
+  python scripts/ingest.py conapo_tefa       datos/documentos/conapo_tefa/        # dataset dividido + metodología
 
 Soporta:
   - *.pdf   → fragmentos por página; metadatos: archivo, pagina, estado (entidad detectada en la
               página; si no aparece ninguna se hereda la de la página anterior, porque el
               directorio agrupa los centros por entidad)
-  - *.jsonl → un fragmento por registro (catálogo de programas); metadatos: archivo, program_id, fuente
+  - *.jsonl → un fragmento por registro. Dos formatos:
+              · genérico {"id", "texto", "metadatos"} (lo genera scripts/dividir_dataset_rag.py)
+              · catálogo de programas (program_id, name, …); metadatos: archivo, program_id, fuente
 
 """
 
@@ -37,6 +40,9 @@ def desde_jsonl(ruta: Path):
         if not linea.strip():
             continue
         p = json.loads(linea)
+        if "texto" in p:   # formato genérico (fragmentos ya divididos)
+            yield p["id"], p["texto"], {"archivo": ruta.name, **p.get("metadatos", {})}
+            continue
         texto = (f"Programa: {p['name']}\nDescripción: {p['description']}\n"
                  f"Objetivos: {_lista(p.get('objectives'))}\n"
                  f"Población objetivo: {_lista(p.get('target_population'))}\n"
@@ -48,14 +54,15 @@ def desde_jsonl(ruta: Path):
         yield f"{ruta.stem}-{p['program_id']}", texto, meta
 
 
-def desde_pdf(ruta: Path):
+def desde_pdf(ruta: Path, detectar: bool = True):
     import pymupdf4llm
 
     estado_actual = ""
     for p in pymupdf4llm.to_markdown(str(ruta), page_chunks=True):
         num = p["metadata"].get("page") or p["metadata"].get("page_number")
         # el encabezado de la página manda; si no trae entidad, se hereda la anterior
-        estado_actual = detectar_estado(p["text"][:400]) or estado_actual
+        if detectar:
+            estado_actual = detectar_estado(p["text"][:400]) or estado_actual
         for j, trozo in enumerate(trocear(p["text"])):
             meta = {"archivo": ruta.name, "pagina": num}
             if estado_actual:
@@ -69,7 +76,9 @@ def main(coleccion: str, carpeta: Path) -> None:
     if not archivos:
         sys.exit(f"No hay .pdf ni .jsonl en {carpeta}")
     for archivo in archivos:
-        fragmentos = list(desde_pdf(archivo) if archivo.suffix == ".pdf" else desde_jsonl(archivo))
+        # sólo el directorio de Centros Amigables está organizado por entidad
+        fragmentos = list(desde_pdf(archivo, detectar=coleccion == "centros_amigables")
+                          if archivo.suffix == ".pdf" else desde_jsonl(archivo))
         for i in range(0, len(fragmentos), 64):
             lote = fragmentos[i:i + 64]
             ids, docs, metas = zip(*lote)

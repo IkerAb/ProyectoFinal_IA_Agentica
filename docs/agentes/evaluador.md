@@ -28,6 +28,7 @@ Ver `mexico_vivo/agentes/evaluador.py`. Decisiones clave:
 | `comparar_municipios` | MCP | No | Desempatar candidatos |
 | `ficha_para_experto` | MCP | No | Contrato de datos con el Experto |
 | `buscar_centros_amigables` | RAG (ChromaDB, filtro por estado) | No | Citar el Directorio de Centros Amigables [archivo, p. N] |
+| `buscar_fecundidad` | RAG (`conapo_tefa`, filtro por estado y granularidad) | No | Contexto regional/estatal, significado de niveles y metodología CONAPO |
 
 `scripts/ingest.py` etiqueta cada página del PDF con la entidad detectada (hereda la anterior si
 la página no la menciona), lo que permite filtrar el RAG por estado.

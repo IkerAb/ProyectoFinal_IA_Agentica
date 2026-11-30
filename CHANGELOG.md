@@ -5,6 +5,17 @@ los evals** debe quedar aquí explícito (qué se cambió, en qué agente, por q
 
 ## [Sin publicar]
 
+### Datos reales de CONAPO y división para RAG (Iker, con Claude Code)
+- Probado con el archivo real `Fecundidad_TEFA_NAC_2023_EV.xlsx`: 2,475 municipios, 32 estados,
+  2,468 con TEFA (7 "ND" de nueva creación). `cargar_reales()` reconoce sus columnas, guarda
+  `nacimientos_15_19`, `nivel_tefa` y `region`, y normaliza nombres de entidad ("Coahuila de
+  Zaragoza" → "Coahuila", "México" → "Estado de México").
+- Marginación y SEP ahora son opcionales (avisa y sigue). Nuevo `--escuelas-demo`.
+- `scripts/dividir_dataset_rag.py`: fragmentos por municipio / región / estado / nacional +
+  definiciones; `ingest.py` lee ese formato y no etiqueta PDFs con estado fuera de Centros Amigables.
+- Colección RAG `conapo_tefa` (dataset dividido + metodología) y herramienta `buscar_fecundidad`
+  para el Evaluador.
+
 ### Completar la propuesta (Iker, con Claude Code) — rama `iker/completar-propuesta`
 Implementa lo que la Entrega 1 prometía y faltaba. Toca archivos de Meyer y Elías: **revísenlo
 en el PR** y ajusten instrucciones a su gusto.

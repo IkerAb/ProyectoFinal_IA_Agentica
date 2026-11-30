@@ -177,3 +177,60 @@ def test_arbol_de_agentes():
     loop, contactador = pipeline.sub_agents
     assert [a.name for a in loop.sub_agents] == ["evaluador", "experto_fundacion"]
     assert contactador.name == "contactador"
+
+
+# ================================================================ Datos reales CONAPO + división RAG
+ARCHIVO_TEFA = RAIZ / "datos" / "crudos" / "conapo_tefa" / "Fecundidad_TEFA_NAC_2023_EV.xlsx"
+
+
+@pytest.mark.skipif(not ARCHIVO_TEFA.exists(), reason="archivo real de CONAPO no descargado")
+def test_carga_real_conapo_tefa_2023(tmp_path):
+    pub = _script("preparar_datos_publicos")
+    pub.CRUDOS = ARCHIVO_TEFA.parent
+    con = sqlite3.connect(":memory:")
+    con.executescript(pub.ESQUEMA)
+    pub.cargar_reales(con)
+    n, con_tefa, estados = con.execute(
+        "SELECT COUNT(*), COUNT(tef_adolescente), COUNT(DISTINCT estado) FROM municipios").fetchone()
+    assert (n, con_tefa, estados) == (2475, 2468, 32)
+    fila = con.execute("SELECT municipio, estado, nivel_tefa, region FROM municipios WHERE cve_mun = '07035'").fetchone()
+    assert fila == ("Frontera Hidalgo", "Chiapas", "Nivel 4", "Soconusco")
+    # nombres de entidad uniformes con el resto del sistema
+    assert con.execute("SELECT COUNT(*) FROM municipios WHERE estado = 'Coahuila'").fetchone()[0] == 38
+
+
+def _filas_falsas():
+    base = dict(cve_ent="12", estado="Guerrero", poblacion_15_19=1000, indice_marginacion=None,
+                grado_marginacion=None)
+    return [
+        {**base, "cve_mun": "12001", "municipio": "Alfa", "tef_adolescente": 120.0, "nivel_tefa": "Nivel 4",
+         "region": "La Montaña", "nacimientos_15_19": 120},
+        {**base, "cve_mun": "12002", "municipio": "Beta", "tef_adolescente": 40.0,
+         "nivel_tefa": "Debajo del valor nacional", "region": "La Montaña", "nacimientos_15_19": None},
+        {**base, "cve_mun": "12003", "municipio": "Gama", "tef_adolescente": None, "nivel_tefa": "ND",
+         "region": "Costa Chica", "nacimientos_15_19": None},
+    ]
+
+
+def test_division_rag_granularidades_y_metadatos():
+    div = _script("dividir_dataset_rag")
+    frags = list(div.fragmentos(_filas_falsas()))
+    tipos = [m["tipo"] for _, _, m in frags]
+    assert tipos.count("municipio") == 3 and tipos.count("region") == 2
+    assert tipos.count("estado") == 1 and tipos.count("nacional") == 2
+    assert len({i for i, _, _ in frags}) == len(frags)                 # ids únicos
+    for _, texto, meta in frags:
+        assert all(v is not None for v in meta.values())              # Chroma no acepta None
+        assert "CONAPO" in texto
+    alfa = next(t for i, t, _ in frags if i == "mun-12001")
+    assert "lugar 1 de 2" in alfa and "Nivel 4" in alfa
+    gama = next(t for i, t, _ in frags if i == "mun-12003")
+    assert "nueva creación" in gama
+
+
+def test_ingest_lee_jsonl_generico(tmp_path):
+    import json
+    ing = _script("ingest")
+    ruta = tmp_path / "f.jsonl"
+    ruta.write_text(json.dumps({"id": "x1", "texto": "hola", "metadatos": {"tipo": "estado"}}) + "\n")
+    assert list(ing.desde_jsonl(ruta)) == [("x1", "hola", {"archivo": "f.jsonl", "tipo": "estado"})]
