@@ -1,0 +1,4 @@
+Escribe el importe con letra: $1,482.50
+Escribe el importe con letra: $21,021.00
+Escribe el importe con letra: $1,000,000.00
+Escribe el importe con letra: $357.99

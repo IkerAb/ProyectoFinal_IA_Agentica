@@ -11,3 +11,6 @@ pymupdf4llm
 # Datos públicos (CONAPO, SEP) en Excel/CSV
 pandas
 openpyxl
+
+# Pruebas offline de herramientas (no usan Gemini)
+pytest

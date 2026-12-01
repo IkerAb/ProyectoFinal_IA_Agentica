@@ -38,10 +38,12 @@ Propuesta del Evaluador → necesidad → search_programs / get_program_details 
 
 ## Qué recibe y qué entrega
 Lee `state["candidatos"]`; escribe `state["revision_experto"]` con la auditoría y la decisión.
+Además existe como ruta `consulta_fundacion` del coordinador para preguntas sueltas sobre
+programas y recursos.
 
 ## Pendiente
-- Contrato con el Evaluador: acordar con Meyer que reporte `cve_mun`, escuelas (n, alumnos, con
-  internet) y programas de gobierno, que son los argumentos de `audit_proposal`.
+- ~~Contrato con el Evaluador~~ → resuelto: el Evaluador llama `ficha_para_experto`, que regresa
+  exactamente los argumentos de `audit_proposal` (probado en `tests/test_herramientas.py`).
 - Probar con Gemini en `solo_experto` y guardar trazas en `trazas/`.
 
 ## Fallos encontrados en evals (con traza)

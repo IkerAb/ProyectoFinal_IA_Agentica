@@ -1,6 +1,8 @@
 """RAG compartido sobre ChromaDB. Colecciones (ver scripts/ingest.py):
 
 - "centros_amigables" → Directorio de Centros Amigables (PDF 172 p.)        → EVALUADOR
+- "conapo_tefa"       → TEFA municipal 2023 dividida (municipio/región/estado/nacional)
+                        + metodología CONAPO (scripts/dividir_dataset_rag.py)        → EVALUADOR
 - "programas"         → catálogo verificado datos/fundacion/programas.jsonl  → EXPERTO
                         (la herramienta del Experto es search_programs, en tools/fundacion.py)
 
@@ -9,11 +11,48 @@ cargue aunque todavía no hayan indexado nada.
 """
 
 import os
+import unicodedata
 from functools import lru_cache
 
 from ..config import CHROMA_DIR
 
 MODELO_EMB_LOCAL = "intfloat/multilingual-e5-small"
+
+
+ENTIDADES = ["Aguascalientes", "Baja California Sur", "Baja California", "Campeche", "Chiapas",
+             "Chihuahua", "Ciudad de México", "Coahuila", "Colima", "Durango", "Guanajuato",
+             "Guerrero", "Hidalgo", "Jalisco", "Estado de México", "Michoacán", "Morelos", "Nayarit",
+             "Nuevo León", "Oaxaca", "Puebla", "Querétaro", "Quintana Roo", "San Luis Potosí",
+             "Sinaloa", "Sonora", "Tabasco", "Tamaulipas", "Tlaxcala", "Veracruz", "Yucatán",
+             "Zacatecas"]
+_ALIAS = {"cdmx": "Ciudad de México", "distrito federal": "Ciudad de México",
+          "edomex": "Estado de México", "mexico": "Estado de México",
+          "coahuila de zaragoza": "Coahuila", "michoacan de ocampo": "Michoacán",
+          "veracruz de ignacio de la llave": "Veracruz"}
+
+
+def _sin_acentos(t: str) -> str:
+    t = unicodedata.normalize("NFKD", t.lower())
+    return " ".join("".join(c for c in t if not unicodedata.combining(c)).split())
+
+
+def estado_canonico(texto: str) -> str:
+    """Nombre oficial de la entidad ("oaxaca" → "Oaxaca", "CDMX" → "Ciudad de México"); "" si no."""
+    n = _sin_acentos(texto)
+    if n in _ALIAS:
+        return _ALIAS[n]
+    for e in ENTIDADES:   # orden: "Baja California Sur" antes que "Baja California"
+        if _sin_acentos(e) == n:
+            return e
+    return ""
+
+
+def detectar_estado(texto: str) -> str:
+    """Primera entidad mencionada en un texto (para etiquetar páginas del directorio)."""
+    n = _sin_acentos(texto)
+    hallazgos = [(n.find(_sin_acentos(e)), -len(e), e) for e in ENTIDADES if _sin_acentos(e) in n]
+    hallazgos += [(n.find(a), -len(a), e) for a, e in _ALIAS.items() if len(a) > 6 and a in n]
+    return min(hallazgos)[2] if hallazgos else ""   # el más temprano; si empatan, el más largo
 
 
 class RagNoDisponible(Exception):
@@ -66,8 +105,50 @@ def buscar_centros_amigables(consulta: str, estado: str = "", k: int = 5) -> dic
     Returns:
         dict con 'resultados': texto, archivo y página. Cita como [archivo, p. N].
     """
+    canon = estado_canonico(estado) if estado else ""
     try:
-        res = buscar("centros_amigables", consulta, k, {"estado": estado} if estado else None)
+        res = buscar("centros_amigables", consulta, k, {"estado": canon} if canon else None)
+        if canon and not res:   # páginas sin estado detectado: reintenta sin filtro
+            res = buscar("centros_amigables", f"{consulta} {canon}", k)
     except RagNoDisponible as e:
         return {"status": "error", "mensaje": str(e)}
-    return {"status": "ok", "resultados": res}
+    return {"status": "ok" if res else "vacio", "resultados": res}
+
+
+TIPOS_FECUNDIDAD = {"municipio", "region", "estado", "nacional"}
+
+
+def buscar_fecundidad(consulta: str, estado: str = "", tipo: str = "", k: int = 5) -> dict:
+    """Busca contexto sobre fecundidad adolescente (CONAPO, TEFA municipal 2023) en lenguaje natural.
+
+    Úsala para CONTEXTO y explicaciones: cómo está una región o un estado, qué significa "Nivel 4",
+    cómo se calculó la TEFA (metodología oficial). Para ORDENAR o comparar municipios usa las
+    herramientas MCP (municipios_sin_cobertura, comparar_municipios): aquí los números son texto.
+
+    Args:
+        consulta: Pregunta o tema, p. ej. "fecundidad adolescente en la Montaña de Guerrero".
+        estado: Entidad para filtrar (p. ej. "Guerrero"). Vacío = todo el país.
+        tipo: "municipio" | "region" | "estado" | "nacional" para filtrar la granularidad.
+              Vacío = todas (incluye la metodología en PDF).
+        k: Número de fragmentos (máximo 8).
+
+    Returns:
+        dict con 'resultados': texto y metadatos (tipo, estado, cve_mun, región, nivel_tefa,
+        archivo, página si es la metodología). Cita como [CONAPO TEFA 2023] o [archivo, p. N].
+    """
+    filtros = []
+    canon = estado_canonico(estado) if estado else ""
+    if estado and not canon:
+        return {"status": "error", "mensaje": f"Estado no reconocido: {estado!r}."}
+    if canon:
+        filtros.append({"estado": canon})
+    if tipo:
+        if tipo not in TIPOS_FECUNDIDAD:
+            return {"status": "error", "mensaje": f"tipo inválido; usa uno de {sorted(TIPOS_FECUNDIDAD)}"}
+        filtros.append({"tipo": tipo})
+    filtro = filtros[0] if len(filtros) == 1 else ({"$and": filtros} if filtros else None)
+    try:
+        res = buscar("conapo_tefa", consulta, k, filtro)
+    except RagNoDisponible as e:
+        return {"status": "error", "mensaje": str(e)}
+    return {"status": "ok" if res else "vacio", "resultados": res}

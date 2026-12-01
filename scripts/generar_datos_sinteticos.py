@@ -11,7 +11,7 @@ Qué es verificado y qué es simulado
 -----------------------------------
 - programas            → VERIFICADO (se copia de datos/fundacion/programas.json)
 - parametros_operativos, presupuesto, personal, inventario, intervenciones → SIMULADO
-- contactos            → vacía (la llena el Contactador)
+- procesos_contacto, contactos → vacías (las llena el Contactador)
 
 Cobertura deliberadamente incompleta: sólo hay escenario operativo para PROGRAMAS_CON_ESCENARIO.
 ASSI Vivo, Empresa Viva e Incidencias se quedan sin datos operativos para que el Experto practique
@@ -75,9 +75,11 @@ CREATE TABLE inventario (program_id TEXT, material TEXT, cantidad INT, minimo_po
 CREATE TABLE intervenciones (intervencion_id TEXT PRIMARY KEY, cve_mun TEXT, municipio TEXT,
   estado TEXT, program_id TEXT, fecha_inicio TEXT, escuelas_atendidas INT,
   jovenes_alcanzados INT, resultado TEXT, origen TEXT);
-CREATE TABLE contactos (contacto_id INTEGER PRIMARY KEY AUTOINCREMENT, fecha TEXT,
+CREATE TABLE procesos_contacto (proceso_id INTEGER PRIMARY KEY AUTOINCREMENT, cve_mun TEXT,
+  programa_id TEXT, fecha_inicio TEXT, etapa TEXT, actualizado TEXT);
+CREATE TABLE contactos (contacto_id INTEGER PRIMARY KEY AUTOINCREMENT, proceso_id INT, fecha TEXT,
   destinatario TEXT, tipo_destinatario TEXT, cve_mun TEXT, programa_id TEXT, asunto TEXT,
-  cuerpo TEXT, estatus TEXT, archivo TEXT, nota TEXT);
+  cuerpo TEXT, estatus TEXT, archivo TEXT, nota TEXT, seguimiento_programado TEXT);
 """
 
 

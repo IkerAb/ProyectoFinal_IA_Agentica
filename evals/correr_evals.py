@@ -4,6 +4,7 @@ Uso:
   python evals/correr_evals.py --corrida 1
   python evals/correr_evals.py --corrida 2      # después de UN cambio (anotarlo en CHANGELOG)
   python evals/correr_evals.py --corrida 1 --casos C01 C13
+  python evals/correr_evals.py --corrida 1 --sin-coordinador   # sólo el pipeline (sin enrutar)
 
 Salida: evals/resultados/corrida_<n>.csv y corrida_<n>_respuestas.json.
 La columna 'acerto' se llena A MANO (o con un juez) comparando con respuesta_esperada.
@@ -26,7 +27,7 @@ sys.path.insert(0, str(RAIZ))
 from google.adk.runners import InMemoryRunner  # noqa: E402
 from google.genai import types  # noqa: E402
 
-from mexico_vivo.agent import root_agent  # noqa: E402
+from mexico_vivo.agent import crear_intervencion, root_agent  # noqa: E402
 
 RESULTADOS = RAIZ / "evals" / "resultados"
 
@@ -59,16 +60,19 @@ async def correr_caso(runner: InMemoryRunner, caso: dict) -> dict:
         "agentes": "|".join(agentes), "herramientas": "|".join(herramientas),
         "pidio_aprobacion": pidio_aprobacion,
         "agentes_esperados_ok": set(caso["agentes_esperados"]) <= set(agentes),
+        "aprobacion_ok": pidio_aprobacion == caso.get("debe_pedir_aprobacion", pidio_aprobacion),
         "acerto": "",  # llenar a mano
         "respuesta": texto_final,
     }
 
 
-async def main(corrida: int, ids: list[str] | None) -> None:
+async def main(corrida: int, ids: list[str] | None, sin_coordinador: bool = False) -> None:
     casos = json.loads((RAIZ / "evals" / "casos.json").read_text())
     if ids:
         casos = [c for c in casos if c["id"] in ids]
-    runner = InMemoryRunner(agent=root_agent, app_name="mexico_vivo")
+    if sin_coordinador:   # los casos de consulta suelta esperan al coordinador: se omiten
+        casos = [c for c in casos if "coordinador" not in c["agentes_esperados"]]
+    runner = InMemoryRunner(agent=crear_intervencion() if sin_coordinador else root_agent, app_name="mexico_vivo")
     filas = []
     for caso in casos:
         print(f"▶ {caso['id']} …", flush=True)
@@ -91,5 +95,6 @@ if __name__ == "__main__":
     ap = argparse.ArgumentParser()
     ap.add_argument("--corrida", type=int, required=True)
     ap.add_argument("--casos", nargs="*")
+    ap.add_argument("--sin-coordinador", action="store_true")
     a = ap.parse_args()
-    asyncio.run(main(a.corrida, a.casos))
+    asyncio.run(main(a.corrida, a.casos, a.sin_coordinador))
