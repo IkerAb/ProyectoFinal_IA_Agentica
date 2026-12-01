@@ -14,6 +14,9 @@ Defensas en código (no dependen de que el LLM obedezca):
     institucional): un correo inventado se rechaza;
   - el programa debe existir en el catálogo verificado;
   - no se escribe dos veces a la misma dirección en DIAS_SIN_REPETIR días;
+  - el cuerpo no puede llevar enlaces ni direcciones externas, cifras de dinero, datos internos
+    ni texto con forma de instrucción (seguridad.revisar_correo); el asunto no admite saltos de
+    línea (inyección de encabezados) y el nombre del .eml se sanea;
   - dentro de ADK, sólo se envía si state["revision_experto"] es un plan APROBADO que nombra ese
     municipio y ese programa (lo escribe registrar_decision del Experto).
 
@@ -26,8 +29,10 @@ from email.message import EmailMessage
 
 from ..config import FECHA_HOY, SALIDA_DIR
 from ..db import consultar, ejecutar
+from ..seguridad import nombre_archivo_seguro, revisar_correo
 from .fundacion import _catalogo
 
+_EMAIL_VALIDO = __import__("re").compile(r"[\w.+-]+@[\w-]+(\.[\w-]+)+")
 TIPOS_DESTINATARIO = {"escuela", "gobierno_municipal", "gobierno_estatal", "universidad", "centro_salud"}
 ESTATUS_SEGUIMIENTO = {"respondio", "sin_respuesta", "rechazo", "agendado"}
 DIAS_SIN_REPETIR = 90
@@ -190,7 +195,7 @@ def contactos_pendientes(dias_sin_respuesta: int = DIAS_PRIMER_SEGUIMIENTO) -> d
 # ================================================================ escritura (aprobación humana)
 def _entregar(msg: EmailMessage) -> str:
     SALIDA_DIR.mkdir(exist_ok=True)
-    ruta = SALIDA_DIR / f"{datetime.now():%Y%m%d_%H%M%S}_{msg['To'].replace('@', '_at_')}.eml"
+    ruta = SALIDA_DIR / f"{datetime.now():%Y%m%d_%H%M%S}_{nombre_archivo_seguro(msg['To'].replace('@', '_at_'))}.eml"
     ruta.write_bytes(bytes(msg))
     return str(ruta.name)
 
@@ -223,6 +228,41 @@ def _plan_aprobado(tool_context, cve_mun: str, programa_id: str) -> str | None:
     return None
 
 
+def _validar_envio(destinatario: str, tipo_destinatario: str, cve_mun: str, asunto: str,
+                   cuerpo: str, programa_id: str, tool_context=None) -> dict | None:
+    """Todas las validaciones de un envío. None si puede salir; si no, el dict de error.
+    La usan enviar_correo (al ejecutar) y prevalidar_envio (ANTES de pedir aprobación humana)."""
+    if (motivo := _plan_aprobado(tool_context, cve_mun, programa_id)) is not None:
+        return {"status": "error", "mensaje": motivo}
+    if tipo_destinatario not in TIPOS_DESTINATARIO:
+        return {"status": "error", "mensaje": f"tipo_destinatario inválido; usa uno de {sorted(TIPOS_DESTINATARIO)}"}
+    if programa_id not in _catalogo():
+        return {"status": "error", "mensaje": f"programa_id {programa_id!r} no está en el catálogo verificado.",
+                "programas_validos": sorted(_catalogo())}
+    if not asunto.strip() or len(cuerpo.strip()) < 80:
+        return {"status": "error", "mensaje": "asunto vacío o cuerpo demasiado corto para un primer contacto."}
+    if (motivo := revisar_correo(asunto, cuerpo, destinatario)) is not None:
+        return {"status": "error", "mensaje": motivo}
+
+    validos = {d["email"].strip().lower(): d for d in _directorio(cve_mun)
+               if d.get("email") and _EMAIL_VALIDO.fullmatch(d["email"].strip())}
+    entrada = validos.get(destinatario.strip().lower())
+    if entrada is None:
+        return {"status": "error",
+                "mensaje": f"{destinatario!r} no está en el directorio del municipio {cve_mun}. "
+                           "Sólo se puede escribir a correos de directorio_contactos; no inventes correos."}
+    if entrada["tipo"] != tipo_destinatario:
+        return {"status": "error",
+                "mensaje": f"{destinatario} está registrado como {entrada['tipo']!r}, no {tipo_destinatario!r}."}
+    desde = (_hoy() - timedelta(days=DIAS_SIN_REPETIR)).isoformat()
+    previo = consultar("SELECT contacto_id, fecha FROM contactos WHERE lower(destinatario) = lower(?) AND fecha >= ?",
+                       (destinatario, desde))
+    if previo:
+        return {"status": "error", "mensaje": f"Ya se contactó a {destinatario} el {previo[0]['fecha'][:10]} "
+                                             f"(contacto {previo[0]['contacto_id']}). Usa registrar_seguimiento."}
+    return None
+
+
 def enviar_correo(destinatario: str, tipo_destinatario: str, cve_mun: str,
                   asunto: str, cuerpo: str, programa_id: str, tool_context=None) -> dict:
     """Envía el correo de primer contacto y lo registra en su proceso. REQUIERE APROBACIÓN HUMANA.
@@ -238,31 +278,9 @@ def enviar_correo(destinatario: str, tipo_destinatario: str, cve_mun: str,
     Returns:
         dict con status, contacto_id, proceso_id y fecha de seguimiento.
     """
-    if (motivo := _plan_aprobado(tool_context, cve_mun, programa_id)) is not None:
-        return {"status": "error", "mensaje": motivo}
-    if tipo_destinatario not in TIPOS_DESTINATARIO:
-        return {"status": "error", "mensaje": f"tipo_destinatario inválido; usa uno de {sorted(TIPOS_DESTINATARIO)}"}
-    if programa_id not in _catalogo():
-        return {"status": "error", "mensaje": f"programa_id {programa_id!r} no está en el catálogo verificado.",
-                "programas_validos": sorted(_catalogo())}
-    if not asunto.strip() or len(cuerpo.strip()) < 80:
-        return {"status": "error", "mensaje": "asunto vacío o cuerpo demasiado corto para un primer contacto."}
-
-    validos = {d["email"].lower(): d for d in _directorio(cve_mun) if d.get("email")}
-    entrada = validos.get(destinatario.strip().lower())
-    if entrada is None:
-        return {"status": "error",
-                "mensaje": f"{destinatario!r} no está en el directorio del municipio {cve_mun}. "
-                           "Sólo se puede escribir a correos de directorio_contactos; no inventes correos."}
-    if entrada["tipo"] != tipo_destinatario:
-        return {"status": "error",
-                "mensaje": f"{destinatario} está registrado como {entrada['tipo']!r}, no {tipo_destinatario!r}."}
-    desde = (_hoy() - timedelta(days=DIAS_SIN_REPETIR)).isoformat()
-    previo = consultar("SELECT contacto_id, fecha FROM contactos WHERE lower(destinatario) = lower(?) AND fecha >= ?",
-                       (destinatario, desde))
-    if previo:
-        return {"status": "error", "mensaje": f"Ya se contactó a {destinatario} el {previo[0]['fecha'][:10]} "
-                                             f"(contacto {previo[0]['contacto_id']}). Usa registrar_seguimiento."}
+    if (error := _validar_envio(destinatario, tipo_destinatario, cve_mun, asunto, cuerpo,
+                                programa_id, tool_context)) is not None:
+        return error
 
     msg = EmailMessage()
     msg["From"] = "contacto@mexicovivo.example"   # dominio de ejemplo: el envío es simulado
@@ -321,3 +339,19 @@ def registrar_seguimiento(contacto_id: int, estatus: str, nota: str) -> dict:
                  (etapa, FECHA_HOY, proceso_id))
     return {"status": "ok", "contacto_id": contacto_id, "etapa_proceso": etapa,
             "proximo_seguimiento": proximo}
+
+
+def prevalidar_envio(tool, args, tool_context):
+    """before_tool_callback del Contactador: corre las validaciones de enviar_correo ANTES de que
+    ADK pida la aprobación humana. Así el humano nunca ve (ni puede aprobar por error) un correo a
+    una dirección inventada, sin plan aprobado, con cifras internas o con texto inyectado."""
+    if getattr(tool, "name", "") != "enviar_correo":
+        return None
+    campos = ("destinatario", "tipo_destinatario", "cve_mun", "asunto", "cuerpo", "programa_id")
+    if any(not isinstance(args.get(c), str) for c in campos):
+        return {"status": "error", "mensaje": f"Faltan argumentos de texto: {', '.join(campos)}."}
+    error = _validar_envio(*(args[c] for c in campos), tool_context=tool_context)
+    if error is not None:
+        return {**error, "nota": "No se pidió aprobación humana: el correo no pasa las validaciones. "
+                                 "Corrígelo (sin inventar datos) o explica al usuario por qué no se puede."}
+    return None

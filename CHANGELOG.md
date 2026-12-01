@@ -5,6 +5,23 @@ los evals** debe quedar aquí explícito (qué se cambió, en qué agente, por q
 
 ## [Sin publicar]
 
+### Defensa contra prompt injection (Iker, con Claude Code) — rama `iker/seguridad-inyecciones`
+- `mexico_vivo/seguridad.py`: detección y neutralización de frases de inyección (es/en, ignora
+  acentos y caracteres invisibles), registro en `salida/alertas_seguridad.jsonl`.
+- `after_tool_callback` en Evaluador, Experto y Contactador (cubre herramientas MCP): tacha
+  inyecciones, omite correos colados en texto sospechoso, agrega `_alerta_seguridad`.
+- Estado entre agentes vía `InstructionProvider`: neutralizado y en `<datos_no_confiables>`; sólo
+  el encabezado `DECISIÓN:` que escribe `registrar_decision` se conserva.
+- RAG: fragmentos tachados al recuperarlos; `ingest.py` limpia y marca `sospechoso`.
+- Carga de datos: `sanear_base()` limpia textos y reporta registros 🚩.
+- Correo: `prevalidar_envio` (`before_tool_callback`) valida ANTES de pedir aprobación;
+  `revisar_correo` bloquea enlaces/direcciones externas, cifras, datos internos, instrucciones y
+  saltos de línea en el asunto; nombre de `.eml` saneado.
+- Coordinador: rechaza saltarse aprobación, revelar instrucciones o enviar sin plan.
+- `tests/test_seguridad.py` (29 pruebas) y `evals/red_team.py` (5 ataques con Gemini).
+- `docs/seguridad.md` (modelo de amenaza y capas) y `docs/PENDIENTES.md` (datos faltantes y su
+  organización, entregables).
+
 ### Bug encontrado en la primera prueba con Gemini en adk web (Iker, con Claude Code)
 - **Síntoma:** el Experto aprobaba y llamaba `exit_loop` sin escribir texto, así que
   `state["revision_experto"]` quedaba vacío; el Contactador no recibía plan, inventaba uno

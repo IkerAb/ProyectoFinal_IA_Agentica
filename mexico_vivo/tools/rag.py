@@ -15,6 +15,7 @@ import unicodedata
 from functools import lru_cache
 
 from ..config import CHROMA_DIR
+from ..seguridad import neutralizar, registrar_alerta
 
 MODELO_EMB_LOCAL = "intfloat/multilingual-e5-small"
 
@@ -88,8 +89,17 @@ def buscar(coleccion: str, consulta: str, k: int = 5, filtro: dict | None = None
         raise RagNoDisponible(f"la colección {coleccion!r} no existe; corran scripts/ingest.py") from e
     k = max(1, min(int(k), 8))
     r = col.query(query_embeddings=embed([consulta], True), n_results=k, where=filtro or None)
-    return [{"texto": doc, "distancia": round(dist, 3), **meta}
-            for doc, meta, dist in zip(r["documents"][0], r["metadatas"][0], r["distances"][0])]
+    salida = []
+    for doc, meta, dist in zip(r["documents"][0], r["metadatas"][0], r["distances"][0]):
+        # Un documento indexado puede traer instrucciones escondidas: se tachan aquí, antes de
+        # que el texto llegue al modelo (además del after_tool_callback del agente).
+        limpio, hallazgos = neutralizar(doc, max_len=1500)
+        registrar_alerta(f"rag:{coleccion}", hallazgos, f"{meta.get('archivo', '')} {meta.get('pagina', '')}")
+        fila = {"texto": limpio, "distancia": round(dist, 3), **meta}
+        if hallazgos:
+            fila["sospechoso"] = True
+        salida.append(fila)
+    return salida
 
 
 def buscar_centros_amigables(consulta: str, estado: str = "", k: int = 5) -> dict:

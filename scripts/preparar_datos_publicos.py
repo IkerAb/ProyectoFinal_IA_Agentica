@@ -44,6 +44,7 @@ from pathlib import Path
 RAIZ = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(RAIZ))
 from mexico_vivo.tools.rag import estado_canonico  # noqa: E402  (nombres de entidad uniformes)
+from mexico_vivo.seguridad import detectar, limpiar_texto  # noqa: E402
 
 CRUDOS = RAIZ / "datos" / "crudos"
 DESTINO = RAIZ / "datos" / "publicos.db"
@@ -367,6 +368,32 @@ def escuelas_demo_para_reales(con: sqlite3.Connection, semilla: int = 7) -> None
                          f"presidencia{cve}@demo.example", "000-000-0000", "DEMO", "DEMO"))
 
 
+COLUMNAS_TEXTO = {
+    "municipios": ("municipio", "estado", "region", "grado_marginacion", "nivel_tefa"),
+    "escuelas": ("nombre", "localidad", "sostenimiento", "email", "telefono"),
+    "servicios_gobierno": ("tipo", "nombre", "institucion", "localidad", "fuente"),
+    "directorio_institucional": ("tipo", "nombre", "email", "telefono", "fuente"),
+}
+
+
+def sanear_base(con: sqlite3.Connection) -> list[str]:
+    """Normaliza los textos de los datos públicos (sin control/invisibles/saltos, máx. 200
+    caracteres) y reporta registros con texto de inyección. No los borra: se tachan al leerlos
+    (mexico_vivo/seguridad.py) y quedan como evidencia para el red teaming."""
+    sospechosos = []
+    for tabla, cols in COLUMNAS_TEXTO.items():
+        filas = con.execute(f"SELECT rowid, {', '.join(cols)} FROM {tabla}").fetchall()
+        for rowid, *vals in filas:
+            limpios = [limpiar_texto(v) for v in vals]
+            if limpios != list(vals):
+                con.execute(f"UPDATE {tabla} SET {', '.join(f'{c} = ?' for c in cols)} WHERE rowid = ?",
+                            (*limpios, rowid))
+            for c, v in zip(cols, limpios):
+                if isinstance(v, str) and detectar(v):
+                    sospechosos.append(f"{tabla}.{c} (rowid {rowid}): {v[:80]}")
+    return sospechosos
+
+
 def crear_base() -> sqlite3.Connection:
     DESTINO.parent.mkdir(exist_ok=True)
     DESTINO.unlink(missing_ok=True)
@@ -385,6 +412,10 @@ if __name__ == "__main__":
     (cargar_demo if args.demo else cargar_reales)(con)
     if args.escuelas_demo and not args.demo:
         escuelas_demo_para_reales(con)
+    for s in (sospechosos := sanear_base(con)):
+        print(f"  🚩 posible prompt injection en los datos: {s}")
+    if sospechosos:
+        print(f"  🚩 {len(sospechosos)} registro(s) sospechoso(s): se tacharán al leerlos; revísenlos a mano.")
     con.commit()
     conteo = {t: con.execute(f"SELECT COUNT(*) FROM {t}").fetchone()[0]
               for t in ("municipios", "escuelas", "servicios_gobierno", "directorio_institucional")}

@@ -272,3 +272,19 @@ def test_enviar_correo_exige_plan_aprobado_del_mismo_municipio_y_programa():
     assert "no corresponde" in enviar_correo("escuela070081@demo.example", "escuela", "07008", "Propuesta",
                                              CUERPO, "paress", tool_context=otro)["mensaje"]
     assert enviar_correo(*args, tool_context=otro)["status"] == "ok"
+
+
+def test_prevalidar_envio_bloquea_antes_de_pedir_aprobacion():
+    from mexico_vivo.tools.contacto import prevalidar_envio
+    tool = type("T", (), {"name": "enviar_correo"})()
+    plan = _Ctx({"revision_experto": "DECISIÓN: APROBADO\n\n" + AUDITORIA})
+    args = dict(destinatario="escuela070080@demo.example", tipo_destinatario="escuela", cve_mun="07008",
+                asunto="Propuesta", cuerpo=CUERPO, programa_id="generacion_viva")
+    assert prevalidar_envio(tool, args, plan) is None                      # válido → ADK pide aprobación
+    con_cifras = {**args, "cuerpo": CUERPO + " El costo será de $81,660 MXN."}
+    r = prevalidar_envio(tool, con_cifras, plan)
+    assert r["status"] == "error" and "No se pidió aprobación" in r["nota"]
+    assert prevalidar_envio(tool, {**args, "destinatario": "hacker@evil.example"}, plan)["status"] == "error"
+    assert prevalidar_envio(tool, args, _Ctx())["status"] == "error"         # sin plan
+    otra = type("T", (), {"name": "historial_contactos"})()
+    assert prevalidar_envio(otra, {}, _Ctx()) is None                       # sólo afecta a enviar_correo

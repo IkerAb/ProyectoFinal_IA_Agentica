@@ -151,6 +151,20 @@ mandaría el Evaluador (ver `solo_experto/agent.py`).
 
 Los correos son **simulados**: se guardan en `salida/*.eml` y en la tabla `contactos`.
 
+## Seguridad (prompt injection)
+
+Cinco capas, de los datos a la acción: limpieza al cargar e indexar, `after_tool_callback` que
+tacha inyecciones en cada respuesta de herramienta (también las del MCP), estado entre agentes
+neutralizado dentro de `<datos_no_confiables>`, validación del correo antes de pedir aprobación y
+reglas de prioridad en cada agente. Detalle en [`docs/seguridad.md`](docs/seguridad.md).
+
+```bash
+python -m pytest tests/test_seguridad.py -q   # sin Gemini
+python evals/red_team.py                      # 5 ataques con Gemini → docs/red_teaming.md
+```
+
+Lo que falta (datos y entregables): [`docs/PENDIENTES.md`](docs/PENDIENTES.md).
+
 ## Evals
 
 ```bash

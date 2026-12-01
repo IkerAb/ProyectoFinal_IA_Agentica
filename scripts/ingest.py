@@ -23,6 +23,7 @@ RAIZ = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(RAIZ))
 
 from mexico_vivo.tools.rag import _cliente, detectar_estado, embed  # noqa: E402
+from mexico_vivo.seguridad import _CONTROL, detectar  # noqa: E402
 
 TAM, SOLAPE = 1200, 200  # caracteres
 
@@ -79,6 +80,18 @@ def main(coleccion: str, carpeta: Path) -> None:
         # sólo el directorio de Centros Amigables está organizado por entidad
         fragmentos = list(desde_pdf(archivo, detectar=coleccion == "centros_amigables")
                           if archivo.suffix == ".pdf" else desde_jsonl(archivo))
+        # Seguridad: quitar caracteres invisibles/de control (texto oculto) y marcar fragmentos con
+        # frases de inyección. Se indexan igual (son evidencia) pero llevan sospechoso=True y el
+        # texto se tacha al recuperarlo (tools/rag.py).
+        marcados = []
+        for k, (id_, texto, meta) in enumerate(fragmentos):
+            texto = _CONTROL.sub("", texto)   # incluye caracteres de ancho cero y de dirección
+            if detectar(texto):
+                meta = {**meta, "sospechoso": True}
+                marcados.append(id_)
+            fragmentos[k] = (id_, texto, meta)
+        if marcados:
+            print(f"  🚩 {archivo.name}: {len(marcados)} fragmento(s) con posible prompt injection: {marcados[:5]}")
         for i in range(0, len(fragmentos), 64):
             lote = fragmentos[i:i + 64]
             ids, docs, metas = zip(*lote)
