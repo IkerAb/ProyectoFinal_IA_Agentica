@@ -393,3 +393,41 @@ def audit_proposal(cve_mun: str, municipio: str, estado: str, program_id: str, n
     return {"status": "ok", "municipio": f"{municipio} ({cve_mun}), {estado}",
             "programa": f"{prog['name']} ({program_id})", "fuente_programa": prog["sources"][0]["url"],
             "hallazgos": hallazgos, "viabilidad": viab, "veredicto_preliminar": veredicto}
+
+
+# ================================================================ cierre de la auditoría
+DECISIONES = {"APROBADO", "RECHAZADO", "REQUIERE INFORMACIÓN"}
+
+
+def registrar_decision(decision: str, auditoria: str, tool_context=None) -> dict:
+    """Registra tu decisión y la auditoría completa para los demás agentes. Es el ÚLTIMO paso.
+
+    Llámala UNA vez, al final, con la auditoría completa en el formato de salida (municipio,
+    programa con program_id, tabla de recursos, costo, escuelas objetivo con cct, recomendación).
+    Lo que pongas en `auditoria` es lo ÚNICO que verán el Evaluador y el Contactador.
+    APROBADO y REQUIERE INFORMACIÓN cierran el ciclo; RECHAZADO devuelve la propuesta al Evaluador.
+
+    Args:
+        decision: "APROBADO" | "RECHAZADO" | "REQUIERE INFORMACIÓN".
+        auditoria: Auditoría completa en markdown (sin la línea DECISIÓN; se agrega sola).
+
+    Returns:
+        dict con status y si el ciclo se cierra.
+    """
+    d = _norm(decision).upper().replace("INFORMACION", "INFORMACIÓN").strip()
+    if d not in DECISIONES:
+        return {"status": "error", "mensaje": f"decision inválida; usa una de {sorted(DECISIONES)}"}
+    if len(auditoria.strip()) < 200:
+        return {"status": "error", "mensaje": "La auditoría está incompleta: incluye municipio, programa, "
+                                             "tabla de recursos, costo y recomendación."}
+    if d == "APROBADO" and not any(pid in auditoria for pid in _catalogo()):
+        return {"status": "error", "mensaje": "Una auditoría APROBADA debe nombrar el program_id aprobado."}
+    texto = f"DECISIÓN: {d}\n\n{auditoria.strip()}"
+    if tool_context is not None:
+        # Se escribe en el estado AQUÍ (no con output_key): antes, si el modelo llamaba exit_loop
+        # sin escribir texto, revision_experto quedaba vacío y el Contactador improvisaba un plan.
+        tool_context.state["revision_experto"] = texto
+        tool_context.actions.skip_summarization = True      # el turno del Experto termina aquí
+        if d != "RECHAZADO":
+            tool_context.actions.escalate = True            # cierra el LoopAgent
+    return {"status": "ok", "decision": d, "cierra_ciclo": d != "RECHAZADO"}

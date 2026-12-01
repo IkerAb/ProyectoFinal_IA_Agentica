@@ -234,3 +234,41 @@ def test_ingest_lee_jsonl_generico(tmp_path):
     ruta = tmp_path / "f.jsonl"
     ruta.write_text(json.dumps({"id": "x1", "texto": "hola", "metadatos": {"tipo": "estado"}}) + "\n")
     assert list(ing.desde_jsonl(ruta)) == [("x1", "hola", {"archivo": "f.jsonl", "tipo": "estado"})]
+
+
+# ================================================================ Candados del estado (bug encontrado en adk web)
+class _Ctx:
+    """Imita el ToolContext de ADK: state + actions."""
+    def __init__(self, state=None):
+        self.state = dict(state or {})
+        self.actions = type("A", (), {"escalate": False, "skip_summarization": False})()
+
+
+AUDITORIA = ("### Auditoría de intervención\n**Municipio:** DEMO Chiapas 8 (07008), Chiapas\n"
+             "**Programa considerado:** Generación Viva (generacion_viva)\n" + "Detalle de recursos. " * 12)
+
+
+def test_registrar_decision_escribe_estado_y_cierra_ciclo():
+    from mexico_vivo.tools.fundacion import registrar_decision
+    ctx = _Ctx()
+    assert registrar_decision("APROBADO", AUDITORIA, ctx)["cierra_ciclo"] is True
+    assert ctx.state["revision_experto"].startswith("DECISIÓN: APROBADO")
+    assert ctx.actions.escalate and ctx.actions.skip_summarization
+    ctx2 = _Ctx()
+    registrar_decision("rechazado", AUDITORIA, ctx2)
+    assert ctx2.state["revision_experto"].startswith("DECISIÓN: RECHAZADO") and not ctx2.actions.escalate
+    assert registrar_decision("requiere informacion", AUDITORIA, _Ctx())["decision"] == "REQUIERE INFORMACIÓN"
+    assert registrar_decision("APROBADO", "muy corta", _Ctx())["status"] == "error"
+    assert registrar_decision("QUIZÁ", AUDITORIA, _Ctx())["status"] == "error"
+
+
+def test_enviar_correo_exige_plan_aprobado_del_mismo_municipio_y_programa():
+    from mexico_vivo.tools.contacto import enviar_correo
+    args = ("escuela070081@demo.example", "escuela", "07008", "Propuesta", CUERPO, "generacion_viva")
+    assert "No hay plan" in enviar_correo(*args, tool_context=_Ctx())["mensaje"]
+    rechazado = _Ctx({"revision_experto": "DECISIÓN: RECHAZADO\n\n" + AUDITORIA})
+    assert "no está aprobado" in enviar_correo(*args, tool_context=rechazado)["mensaje"]
+    otro = _Ctx({"revision_experto": "DECISIÓN: APROBADO\n\n" + AUDITORIA})
+    assert "no corresponde" in enviar_correo("escuela070081@demo.example", "escuela", "07008", "Propuesta",
+                                             CUERPO, "paress", tool_context=otro)["mensaje"]
+    assert enviar_correo(*args, tool_context=otro)["status"] == "ok"

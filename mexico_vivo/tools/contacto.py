@@ -13,7 +13,9 @@ Defensas en código (no dependen de que el LLM obedezca):
   - el destinatario debe existir en el directorio del municipio (escuelas SEP o directorio
     institucional): un correo inventado se rechaza;
   - el programa debe existir en el catálogo verificado;
-  - no se escribe dos veces a la misma dirección en DIAS_SIN_REPETIR días.
+  - no se escribe dos veces a la misma dirección en DIAS_SIN_REPETIR días;
+  - dentro de ADK, sólo se envía si state["revision_experto"] es un plan APROBADO que nombra ese
+    municipio y ese programa (lo escribe registrar_decision del Experto).
 
 El envío de correo es SIMULADO: se guarda un .eml en salida/ y una fila en fundacion.db/contactos.
 Si algún día se conecta un SMTP real, sólo cambia _entregar().
@@ -205,8 +207,24 @@ def _proceso(cve_mun: str, programa_id: str) -> int:
            VALUES (?, ?, ?, 'planeado', ?)""", (cve_mun, programa_id, FECHA_HOY, FECHA_HOY))
 
 
+def _plan_aprobado(tool_context, cve_mun: str, programa_id: str) -> str | None:
+    """None si el estado de la sesión trae un plan APROBADO para ese municipio y programa;
+    si no, el motivo del bloqueo. Sin tool_context (llamada directa, pruebas) no se verifica."""
+    if tool_context is None:
+        return None
+    plan = tool_context.state.get("revision_experto") or ""
+    if not plan.strip():
+        return "No hay plan del Experto en esta sesión: no se puede abrir un contacto nuevo sin un plan APROBADO."
+    if not plan.lstrip().startswith("DECISIÓN: APROBADO"):
+        return f"El plan del Experto no está aprobado ({plan.strip().splitlines()[0][:60]})."
+    if cve_mun not in plan or programa_id not in plan:
+        return (f"El plan aprobado no corresponde a {cve_mun} / {programa_id}: "
+                "sólo se puede contactar por el municipio y programa que aprobó el Experto.")
+    return None
+
+
 def enviar_correo(destinatario: str, tipo_destinatario: str, cve_mun: str,
-                  asunto: str, cuerpo: str, programa_id: str) -> dict:
+                  asunto: str, cuerpo: str, programa_id: str, tool_context=None) -> dict:
     """Envía el correo de primer contacto y lo registra en su proceso. REQUIERE APROBACIÓN HUMANA.
 
     Args:
@@ -220,6 +238,8 @@ def enviar_correo(destinatario: str, tipo_destinatario: str, cve_mun: str,
     Returns:
         dict con status, contacto_id, proceso_id y fecha de seguimiento.
     """
+    if (motivo := _plan_aprobado(tool_context, cve_mun, programa_id)) is not None:
+        return {"status": "error", "mensaje": motivo}
     if tipo_destinatario not in TIPOS_DESTINATARIO:
         return {"status": "error", "mensaje": f"tipo_destinatario inválido; usa uno de {sorted(TIPOS_DESTINATARIO)}"}
     if programa_id not in _catalogo():

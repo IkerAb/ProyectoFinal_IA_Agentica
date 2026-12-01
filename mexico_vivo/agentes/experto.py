@@ -15,20 +15,20 @@ Herramientas
   SQL (operativo, SIMULADO)     → get_available_resources, calculate_intervention_cost,
                                   check_feasibility, get_intervention_history
   Compuesta                     → audit_proposal
-  Control del ciclo             → exit_loop
+  Cierre (escribe el estado)    → registrar_decision
 
 Estado de la sesión
   Lee:     state["candidatos"]        (propuesta del Evaluador)
   Escribe: state["revision_experto"]  (auditoría; la lee el Evaluador si hay rechazo y el Contactador)
 
 Decisiones (primera línea de la salida)
-  DECISIÓN: APROBADO               → exit_loop; el Contactador puede actuar
-  DECISIÓN: RECHAZADO              → NO exit_loop; el Evaluador corrige en la siguiente vuelta
-  DECISIÓN: REQUIERE INFORMACIÓN   → exit_loop (otra vuelta no lo resuelve); el Contactador no actúa
+  DECISIÓN: APROBADO               → cierra el ciclo; el Contactador puede actuar
+  DECISIÓN: RECHAZADO              → otra vuelta; el Evaluador corrige
+  DECISIÓN: REQUIERE INFORMACIÓN   → cierra el ciclo (otra vuelta no lo resuelve); el Contactador no actúa
+  registrar_decision escribe state["revision_experto"] en código: el plan nunca queda vacío.
 """
 
 from google.adk.agents import Agent
-from google.adk.tools import exit_loop
 
 from ..config import CONFIG_GENERACION, modelo
 from ..tools.fundacion import (
@@ -38,6 +38,7 @@ from ..tools.fundacion import (
     get_available_resources,
     get_intervention_history,
     get_program_details,
+    registrar_decision,
     search_programs,
 )
 
@@ -77,16 +78,17 @@ pide la propuesta y responde DECISIÓN: REQUIERE INFORMACIÓN.)
 
 ## DECISIÓN
 - APROBADO: el programa encaja con la necesidad, la viabilidad es "SI" y no hay duplicidad
-  bloqueante. Escribe la auditoría y LLAMA a exit_loop.
+  bloqueante.
 - RECHAZADO: la propuesta del Evaluador tiene un problema que él puede corregir (municipio sin
   escuelas, datos que no cuadran, ya hay intervención reciente o cobertura de gobierno, ningún
-  programa viable ahí). Explica qué corregir. NO llames exit_loop.
+  programa viable ahí). Explica qué corregir.
 - REQUIERE INFORMACIÓN: faltan datos operativos o de infraestructura que nadie en el sistema
-  tiene. Lista qué solicitar a la fundación y LLAMA a exit_loop.
+  tiene. Lista qué solicitar a la fundación.
+- En los tres casos termina llamando registrar_decision(decision, auditoria) con la auditoría
+  COMPLETA (formato de abajo). Es lo único que leen los demás agentes: no basta con escribirla en
+  el chat. No escribas nada después de llamarla.
 
-## FORMATO DE SALIDA
-DECISIÓN: APROBADO | RECHAZADO | REQUIERE INFORMACIÓN
-
+## FORMATO DE LA AUDITORÍA (argumento `auditoria` de registrar_decision)
 ### Auditoría de intervención
 **Municipio:** nombre (cve_mun), estado
 **Necesidad identificada:** …
@@ -123,8 +125,7 @@ def crear_experto(nombre: str = "experto_fundacion") -> Agent:
         instruction=INSTRUCTION,
         tools=[search_programs, get_program_details, get_available_resources,
                calculate_intervention_cost, check_feasibility, get_intervention_history,
-               audit_proposal, exit_loop],
-        output_key="revision_experto",
+               audit_proposal, registrar_decision],
         generate_content_config=CONFIG_GENERACION,
     )
 

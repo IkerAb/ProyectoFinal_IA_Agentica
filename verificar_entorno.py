@@ -44,7 +44,8 @@ if "--sin-gemini" not in sys.argv:
         from google import genai
 
         from mexico_vivo.config import DEFAULT_MODEL
-        r = genai.Client().models.generate_content(model=DEFAULT_MODEL, contents="Responde sólo: ok")
+        cliente = genai.Client()   # guardarlo: un Client temporal se cierra antes de responder
+        r = cliente.models.generate_content(model=DEFAULT_MODEL, contents="Responde sólo: ok")
         check(f"Gemini responde ({DEFAULT_MODEL})", bool(r.text))
     except Exception as e:
         check("Gemini responde", False, f"revisen GOOGLE_API_KEY: {e!r}"[:200])

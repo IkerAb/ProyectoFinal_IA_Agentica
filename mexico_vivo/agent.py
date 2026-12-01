@@ -5,7 +5,7 @@
                                                │     │    evaluador ──state["candidatos"]──▶ experto
                                                │     │        ▲                                │
                                                │     │        └──state["revision_experto"]─────┘
-                                               │     │     (rechazo → otra vuelta; aprobado/requiere info → exit_loop)
+                                               │     │     (rechazo → otra vuelta; aprobado/requiere info → registrar_decision cierra)
                                                │     └─ contactador ─▶ 👤 aprueba cada envío
                                                ├─▶ consulta_datos      (Evaluador solo: preguntas de municipios)
                                                ├─▶ consulta_fundacion  (Experto solo: programas y recursos)

@@ -5,6 +5,22 @@ los evals** debe quedar aquí explícito (qué se cambió, en qué agente, por q
 
 ## [Sin publicar]
 
+### Bug encontrado en la primera prueba con Gemini en adk web (Iker, con Claude Code)
+- **Síntoma:** el Experto aprobaba y llamaba `exit_loop` sin escribir texto, así que
+  `state["revision_experto"]` quedaba vacío; el Contactador no recibía plan, inventaba uno
+  completo y proponía correos inexistentes (`contacto@demo070081.edu.mx`). El humano lo rechazó.
+- **Arreglo (en código, no sólo en el prompt):**
+  - Experto: `exit_loop` + `output_key` → herramienta `registrar_decision(decision, auditoria)`,
+    que escribe el estado y cierra el ciclo; valida que la auditoría esté completa y que un
+    APROBADO nombre el program_id.
+  - Contactador: `enviar_correo` se bloquea si el estado no trae un plan APROBADO que nombre ese
+    municipio y ese programa. Instrucciones: no inventar plan ni tabla sin llamar sus herramientas;
+    tras un rechazo, decir que no se envió.
+- **Después:** mismo prompt → auditoría completa en el estado, `planear_proceso_contacto` con
+  correos del directorio y aprobación pedida para `escuela070081@demo.example`.
+- `verificar_entorno.py`: el chequeo de Gemini fallaba con "client has been closed".
+- `scripts/demo_sin_llm.py`: demo del flujo completo sin Gemini (sobre copias temporales).
+
 ### Datos reales de CONAPO y división para RAG (Iker, con Claude Code)
 - Probado con el archivo real `Fecundidad_TEFA_NAC_2023_EV.xlsx`: 2,475 municipios, 32 estados,
   2,468 con TEFA (7 "ND" de nueva creación). `cargar_reales()` reconoce sus columnas, guarda
