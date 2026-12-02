@@ -4,6 +4,15 @@ Formato: una entrada por cambio relevante, con autor. El **cambio entre corrida 
 los evals** debe quedar aquí explícito (qué se cambió, en qué agente, por qué).
 
 ## [Sin publicar]
+### Datos reales, corrección del puntaje y soporte para Claude (Meyer)
+- Catálogo SEP 2026 (`cnct2026.csv`): ya no trae clave de municipio. Nuevo
+  `scripts/2026-12-02-adaptar_sep_2026.py` asigna la clave INEGI por (estado, municipio) contra
+  el IMM 2020: 63,902 secundarias/bachilleratos (99.3%). No trae alumnos/internet/correo (falta 911).
+- **Fix del Evaluador:** en el IMM 2020 un índice más alto = MENOS marginación; el puntaje lo usaba
+  al revés. Ahora usa el grado (Muy bajo=0 … Muy alto=4). Chiapas: entran Mitontic, Chenalhó y
+  Simojovel (Muy alto); antes no aparecía ningún "Muy alto" en el top 5.
+- `config.py`: `AGENT_MODEL` / `MODEL_<ROL>` que empiecen con `claude-` usan la API de Anthropic
+  (`ANTHROPIC_API_KEY`); lo demás sigue en Gemini. Se quitan temperature/top_p/top_k para Claude.
 
 ### Datos reales de CONAPO y división para RAG (Iker, con Claude Code)
 - Probado con el archivo real `Fecundidad_TEFA_NAC_2023_EV.xlsx`: 2,475 municipios, 32 estados,

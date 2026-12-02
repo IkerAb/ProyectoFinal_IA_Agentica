@@ -125,6 +125,14 @@ def _resumen_escuelas(cve_mun: str) -> dict:
     return r[0]
 
 
+GRADOS_MARGINACION = {"muy bajo": 0, "bajo": 1, "medio": 2, "alto": 3, "muy alto": 4}
+
+
+def _grado(f: dict) -> int | None:
+    """Grado de marginación como número (mayor = más marginado); None si no hay dato."""
+    return GRADOS_MARGINACION.get(str(f.get("grado_marginacion") or "").strip().lower())
+
+
 def _puntajes(filas: list[dict]) -> list[dict]:
     """Puntaje 0-1 calculado en Python (el LLM no inventa la priorización). Se normaliza dentro
     del conjunto de municipios evaluados."""
@@ -134,16 +142,19 @@ def _puntajes(filas: list[dict]) -> list[dict]:
         return lambda v: 0.0 if v is None or hi == lo else (v - lo) / (hi - lo)
 
     n_tef = norm([f["tef_adolescente"] for f in filas])
-    n_mar = norm([f["indice_marginacion"] for f in filas])
+    # Marginación por GRADO (Muy bajo=0 … Muy alto=4), no por el índice crudo: en el IMM 2020 de
+    # CONAPO un índice MÁS ALTO significa MENOS marginación, al revés que en los datos demo.
+    # El grado tiene el mismo sentido en ambas fuentes.
+    n_mar = norm([_grado(f) for f in filas])
     n_esc = norm([min(f["n_escuelas"], 10) for f in filas])
     for f in filas:
         base = (PESOS["necesidad_tef"] * n_tef(f["tef_adolescente"])
-                + PESOS["marginacion"] * n_mar(f["indice_marginacion"])
+                + PESOS["marginacion"] * n_mar(_grado(f))
                 + PESOS["escuelas"] * n_esc(min(f["n_escuelas"], 10)))
         pen = PENALIZACION_COBERTURA if f["cobertura_gobierno"] else 0.0
         f["puntaje_prioridad"] = round(max(base - pen, 0.0), 3)
         f["desglose"] = {"tef": round(n_tef(f["tef_adolescente"]), 2),
-                         "marginacion": round(n_mar(f["indice_marginacion"]), 2),
+                         "marginacion": round(n_mar(_grado(f)), 2),
                          "escuelas": round(n_esc(min(f["n_escuelas"], 10)), 2),
                          "penalizacion_cobertura": pen}
     return filas
