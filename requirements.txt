@@ -2,6 +2,7 @@
 google-adk==2.15.0
 mcp==2.3.0
 python-dotenv==1.2.4
+anthropic>=0.78         # sólo si usan modelos Claude (AGENT_MODEL=claude-…); mínimo que pide ADK
 
 # RAG (Centros Amigables + catálogo de programas de México Vivo)
 chromadb
