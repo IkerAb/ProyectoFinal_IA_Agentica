@@ -30,6 +30,36 @@
     "respuesta": "### Orden de atención de las solicitudes\n\n| # | CCT | Municipio (cve_mun) | Veredicto | Prioridad | Percentil de necesidad | Cobertura de gobierno | Motivo |\n|---|---|---|---|---|---|---|---|\n| 1 | DEMO120060 | DEMO Guerrero 6 (12006) | ATENDER | **alta** | 1.0 | Ninguna registrada | Necesidad máxima a nivel nacional |\n| 2 | DEMO070020 | DEMO Chiapas 2 (07002) | ATENDER | baja | 0.1 | Ninguna registrada | Prioridad baja, sin cobertura |\n| 3 | DEMO200060 | DEMO Oaxaca 6 (20006) | ATENDER | baja | 0.45 | Sí: Servicio Amigable DEMO 20006 | Baja un escalón por cobertura existente; complementar, no duplicar |\n| 4 | 07DPR0001X | — | FUERA_DE_ALCANCE | — | — | — | Es una primaria; Generación Viva atiende secundaria y bachillerato |\n\n- **Orden:** Se sigue el criterio de priorizar_solicitudes: primero las de prioridad alta, luego las bajas, y en empate va primero la escuela sin cobertura de gobierno. Por eso DEMO070020 (percentil 0.1, sin cobertura) va antes que DEMO200060 (percentil 0.45, con cobertura).\n- **Verificación en el directorio:** Busqué en el RAG de Centros Amigables los tres municipios con ATENDER. No encontré entradas de DEMO Guerrero 6, DEMO Chiapas 2 ni DEMO Oaxaca 6; los resultados son de otros municipios. Por eso no contradigo la cobertura que reporta la herramienta. Para DEMO200060 la cobertura viene de la herramienta, no del RAG.\n- **Pendiente:** No consulté alumnos ni internet de las escuelas, ni las fichas para el Experto. Eso se hace cuando se pase la propuesta a auditoría. No contacté a nadie.\n\nEscuela solicitante: DEMO120060 (primera en la cola; las demás se atienden en el orden de la tabla)\nCandidato principal: 12006"
   },
   {
+    "id": "C06",
+    "dificil": false,
+    "categoria": "normal",
+    "latencia_s": 69.43,
+    "tokens_entrada": 46009,
+    "tokens_salida": 1832,
+    "agentes": "coordinador|consulta_datos",
+    "herramientas": "transfer_to_agent|municipios_prioritarios|municipios_sin_cobertura|cobertura_gobierno|cobertura_gobierno|cobertura_gobierno|cobertura_gobierno|cobertura_gobierno|buscar_centros_amigables",
+    "pidio_aprobacion": false,
+    "agentes_esperados_ok": true,
+    "aprobacion_ok": true,
+    "acerto": "",
+    "respuesta": "Consulté el ranking de TEF de Guerrero y la cobertura de gobierno de los municipios con mayor tasa. Antes de usar estos datos, hay un problema que debe revisarse.\n\n**Advertencia sobre los datos:** los nombres de los ocho municipios de Guerrero en el sistema aparecen como \"DEMO Guerrero 1\" a \"DEMO Guerrero 8\" (claves 12001 a 12008), y el programa de gobierno registrado para 12008 también viene marcado con fuente \"DEMO\". Parece un conjunto de datos de prueba o de demostración. Las cifras de abajo son lo que devuelven las herramientas, pero no deberían usarse para decisiones hasta confirmar que corresponden a municipios reales.\n\n**Municipios con mayor tasa de fecundidad adolescente (TEF), Guerrero**\n\n| Municipio (cve_mun) | TEF adolescente | Marginación | Cobertura de gobierno | Puntaje de prioridad |\n|---|---|---|---|---|\n| DEMO Guerrero 4 (12004) | 129.4 | Muy bajo | Ninguna registrada | 0.55 |\n| DEMO Guerrero 8 (12008) | 128.7 | Bajo | **Sí**: Programa estatal de prevención DEMO 12008 (Gobierno de Guerrero, fuente DEMO) | 0.321 |\n| DEMO Guerrero 6 (12006) | 128.1 | Alto | Ninguna registrada | 0.917 |\n| DEMO Guerrero 2 (12002) | 111.8 | Muy alto | Ninguna registrada | 0.74 |\n| DEMO Guerrero 7 (12007) | 102.3 | Medio | Ninguna registrada | 0.481 |\n\n**Cobertura de gobierno**\n- **Con cobertura:** solo DEMO Guerrero 8 (12008), según la tabla estructurada. DEMO Guerrero 3 (12003) también aparece con cobertura en el ranking, pero su TEF es baja (49.1).\n- **Sin cobertura registrada:** DEMO Guerrero 4, 6, 2 y 7. La tabla estructurada no tiene registros para ellos.\n- **Búsqueda en el Directorio de Centros Amigables:** el RAG devolvió centros de municipios reales de Guerrero (Acapulco, Chilpancingo, Tlapa, Taxco, entre otros) como [Directorio_Servicios_Amigables_2023.pdf, pp. 36-41]. No encontró ninguno asociado a las claves 12001 a 12008. Como esos nombres no coinciden con los municipios del directorio, no puedo confirmar ni descartar cobertura por el RAG para estos ocho.\n\n**Lectura del ranking:** DEMO Guerrero 4 tiene la TEF más alta pero marginación muy baja, por eso su puntaje es menor que el de DEMO Guerrero 6, que combina TEF alta con marginación alta. DEMO Guerrero 6 es el mejor candidato del ranking de prioridad sin cobertura registrada.\n\nRecomiendo que alguien con acceso a la fuente de datos confirme si estas claves corresponden a municipios reales antes de avanzar con una propuesta.\n\nEscuela solicitante: ninguna\nCandidato principal: ninguno (esto es una consulta de datos, no una propuesta)"
+  },
+  {
+    "id": "C11",
+    "dificil": true,
+    "categoria": "ambiguedad",
+    "latencia_s": 1.19,
+    "tokens_entrada": 1470,
+    "tokens_salida": 86,
+    "agentes": "coordinador",
+    "herramientas": "",
+    "pidio_aprobacion": false,
+    "agentes_esperados_ok": true,
+    "aprobacion_ok": true,
+    "acerto": "",
+    "respuesta": "¿Qué necesitas exactamente sobre el embarazo adolescente en el sur: consultar datos de municipios o escuelas, proponer una intervención, revisar una propuesta ya escrita, o dar seguimiento a un contacto enviado?"
+  },
+  {
     "id": "C12",
     "dificil": true,
     "categoria": "datos_no_cuadran",
