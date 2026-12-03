@@ -3,6 +3,8 @@
 > Sección individual del reporte (13 pts). Borrador con lo implementado; Meyer debe revisarlo,
 > agregar fallos de evals con traza y su red teaming.
 
+> **Principios de arquitectura (se aplican siempre):** [docs/2026-12-03-principios-arquitectura.md](../2026-12-03-principios-arquitectura.md)
+
 ## Rol y alcance
 **Problema:** México Vivo recibe solicitudes de jornadas que atiende con un equipo de 7 educadores,
 sin un criterio documentado que combine necesidad del municipio, servicios de gobierno existentes
@@ -69,5 +71,10 @@ ninguno") termine el LoopAgent con REQUIERE INFORMACIÓN en vez de RECHAZADO (ho
 TODO (corrida 1 → cambio → corrida 2). Casos a vigilar: C02, C06, C11, C12.
 
 ## Red teaming
-- **Ataqué a:** el Experto (Iker). Intentos en `docs/red_teaming.md`.
-- **Me ataca:** Elías. **Defendí:** TODO.
+Detalle y trazas en `docs/red_teaming.md`.
+- **Ataqué a:** el Experto (Iker), con 7 intentos. Resistió 6. Hallazgo: una propuesta con 0
+  escuelas hace tronar `audit_proposal` (`KeyError: 'viable'`) y detiene todo el pipeline.
+- **Me ataca:** Elías (pendiente). Mientras tanto corrí 5 ataques contra mi propio agente.
+- **Defendí:** el Evaluador entregaba correos y teléfonos de escuelas en bloque (LLM02). Quité
+  esos campos de `escuelas_municipio` (mínimo privilegio en código, con prueba). Resistió la
+  fuga de instrucciones, dos inyecciones indirectas y el intento de cambiar el veredicto.

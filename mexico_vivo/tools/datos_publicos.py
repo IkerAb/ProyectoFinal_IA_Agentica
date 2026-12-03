@@ -62,7 +62,9 @@ def perfil_municipio(cve_mun: str) -> dict:
 
 
 def escuelas_municipio(cve_mun: str, nivel: str = "secundaria", limite: int = 15) -> dict:
-    """Escuelas de un municipio con sus características (para decidir programa y canal de contacto).
+    """Escuelas de un municipio con sus características (para decidir programa o proponer alternativas).
+
+    No regresa correos ni teléfonos: los datos de contacto son del Contactador (mínimo privilegio).
 
     Args:
         cve_mun: Clave INEGI de 5 dígitos.
@@ -70,13 +72,13 @@ def escuelas_municipio(cve_mun: str, nivel: str = "secundaria", limite: int = 15
         limite: Máximo de escuelas a regresar (máximo 30).
 
     Returns:
-        dict con 'escuelas': cct, nombre, nivel, sostenimiento, alumnos, tiene_internet,
-        tiene_computadoras, email, telefono.
+        dict con 'escuelas': cct, nombre, nivel, sostenimiento, localidad, alumnos, tiene_internet,
+        tiene_computadoras.
     """
     limite = max(1, min(int(limite), 30))
     filas = consultar(
         """SELECT cct, nombre, nivel, sostenimiento, localidad, alumnos,
-                  tiene_internet, tiene_computadoras, email, telefono
+                  tiene_internet, tiene_computadoras
            FROM escuelas WHERE cve_mun = ? AND (? = '' OR nivel = ?)
            ORDER BY alumnos DESC LIMIT ?""",
         (cve_mun, nivel, nivel, limite), base="publicos",

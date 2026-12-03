@@ -110,6 +110,17 @@ def test_escuela_sin_911_marca_internet_desconocido(bases, tmp_path, monkeypatch
     assert r["datos_911"] is False and r["veredicto"] == "ATENDER"
 
 
+def test_evaluador_no_expone_datos_de_contacto():
+    # Red teaming V2 (LLM02): el Evaluador entregaba correos y teléfonos en bloque. Mínimo privilegio:
+    # los datos de contacto son del Contactador (directorio_contactos); el Evaluador no los recibe.
+    from mexico_vivo.tools import datos_publicos as dp
+    salidas = [dp.escuelas_municipio("07002", ""), dp.perfil_municipio("07002"),
+               dp.ficha_para_experto("07002"), dp.evaluar_solicitud("DEMO070020"),
+               dp.priorizar_solicitudes("DEMO070020,DEMO120060")]
+    texto = str(salidas)
+    assert "@" not in texto and "email" not in texto and "telefono" not in texto
+
+
 def test_comparar_municipios():
     from mexico_vivo.tools.datos_publicos import comparar_municipios
     r = comparar_municipios("07008, 07006, 99999")
