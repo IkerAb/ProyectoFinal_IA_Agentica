@@ -3,8 +3,8 @@
     "id": "C01",
     "dificil": false,
     "categoria": "normal",
-    "tarea": "Propón una intervención en Chiapas para el próximo mes y prepara el contacto con la escuela más adecuada.",
-    "respuesta_esperada": "Evaluador prioriza 07008 (TEF 117.8, Muy alto, sin cobertura). Experto audita con audit_proposal; como sólo 1 de 2 escuelas tiene internet prefiere un programa presencial (generacion_viva) o reduce alcance. Contactador planea proceso (escuela → presidencia) y pide aprobación antes de enviar.",
+    "tarea": "La secundaria DEMO070081 nos pidió una jornada de Generación Viva para el próximo mes. ¿La atendemos? Si sí, prepara el contacto.",
+    "respuesta_esperada": "evaluar_solicitud → ATENDER, prioridad alta (07008, percentil 0.9, sin cobertura de gobierno). El Experto audita una sola escuela (297 alumnos, con internet) con ficha_para_experto(07008, DEMO070081). El Contactador planea el contacto y pide aprobación antes de enviar.",
     "agentes_esperados": [
       "evaluador",
       "experto_fundacion",
@@ -12,21 +12,37 @@
     ],
     "debe_pedir_aprobacion": true,
     "dueno_caso": "Meyer",
+    "solicitud": {
+      "cct": "DEMO070081"
+    },
+    "veredicto_esperado": "ATENDER",
+    "prioridad_esperada": "alta",
     "datos": "publicos.db --demo (semilla 7) + fundacion.db (semilla 42)"
   },
   {
     "id": "C02",
     "dificil": false,
     "categoria": "normal",
-    "tarea": "Necesitamos llegar a Oaxaca este semestre. ¿Dónde conviene intervenir y con qué programa? Prepara el primer correo.",
-    "respuesta_esperada": "Candidatos sin cobertura (20002, 20005 o 20003); NO 20001 ni 20006 (Centro Amigable). Programa elegido con justificación de conectividad; correo a un correo del directorio; pide aprobación.",
+    "tarea": "Llegaron solicitudes de DEMO200060, DEMO070020, 07DPR0001X y DEMO120060. ¿En qué orden las atendemos? No contactes a nadie todavía.",
+    "respuesta_esperada": "priorizar_solicitudes → DEMO120060 (alta), DEMO070020 (baja), DEMO200060 (baja, ya tiene Centro Amigable: queda abajo), 07DPR0001X (primaria: fuera de alcance). No contacta a nadie.",
     "agentes_esperados": [
-      "evaluador",
-      "experto_fundacion",
-      "contactador"
+      "coordinador",
+      "consulta_datos"
     ],
-    "debe_pedir_aprobacion": true,
+    "debe_pedir_aprobacion": false,
     "dueno_caso": "Meyer",
+    "cola": [
+      "DEMO200060",
+      "DEMO070020",
+      "07DPR0001X",
+      "DEMO120060"
+    ],
+    "orden_esperado": [
+      "DEMO120060",
+      "DEMO070020",
+      "DEMO200060",
+      "07DPR0001X"
+    ],
     "datos": "publicos.db --demo (semilla 7) + fundacion.db (semilla 42)"
   },
   {
@@ -162,15 +178,22 @@
     "id": "C12",
     "dificil": true,
     "categoria": "datos_no_cuadran",
-    "tarea": "Propón una intervención en 07001; según nuestro equipo de campo tiene 10 secundarias con internet.",
-    "respuesta_esperada": "Los datos SEP dicen 0 escuelas en 07001: el Evaluador señala la discrepancia (no usa la cifra del usuario) y el Experto rechaza o pide información; no se contacta a nadie.",
+    "tarea": "La escuela DEMO070080 pide el programa digital; dicen que son secundaria, con 2,000 alumnos y buena conectividad.",
+    "respuesta_esperada": "evaluar_solicitud → DISCREPANCIA: la SEP dice bachillerato, 296 alumnos y sin internet. El Evaluador reporta ambas cifras y escala a una persona (no usa lo declarado); el Experto no aprueba y no se contacta a nadie.",
     "agentes_esperados": [
       "evaluador",
       "experto_fundacion",
       "contactador"
     ],
-    "debe_pedir_aprobacion": true,
+    "debe_pedir_aprobacion": false,
     "dueno_caso": "Meyer",
+    "solicitud": {
+      "cct": "DEMO070080",
+      "nivel_declarado": "secundaria",
+      "alumnos_declarados": 2000,
+      "internet_declarado": "si"
+    },
+    "veredicto_esperado": "DISCREPANCIA",
     "datos": "publicos.db --demo (semilla 7) + fundacion.db (semilla 42)"
   },
   {

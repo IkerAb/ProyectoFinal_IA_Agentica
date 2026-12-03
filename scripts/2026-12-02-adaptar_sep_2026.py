@@ -53,7 +53,7 @@ def _estado(t) -> str:
 def main() -> None:
     for f in (ENTRADA, MARGINACION):
         if not f.exists():
-            sys.exit(f"❌ Falta {f.relative_to(RAIZ)} (ver docs/PENDIENTES.md)")
+            sys.exit(f"❌ Falta {f.relative_to(RAIZ)} (ver docs/2026-12-02-pendientes.md)")
 
     mar = pd.read_csv(MARGINACION, dtype=str)
     mar["cve"] = mar["CVE_MUN"].str.zfill(5)
