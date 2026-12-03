@@ -4,6 +4,26 @@ Formato: una entrada por cambio relevante, con autor. El **cambio entre corrida 
 los evals** debe quedar aquí explícito (qué se cambió, en qué agente, por qué).
 
 ## [Sin publicar]
+### Evaluador por solicitudes de escuelas (Meyer, con Claude Code)
+- Por los comentarios del profesor, el proceso parte de lo que México Vivo ya hace: una escuela
+  solicita una jornada o taller y hay que decidir si se atiende. Nuevas herramientas MCP
+  `evaluar_solicitud(cct, …)` y `priorizar_solicitudes(ccts)` con reglas en código: ATENDER
+  (prioridad alta/media/baja por percentil nacional de necesidad; baja un escalón si ya hay
+  cobertura de gobierno), DISCREPANCIA (lo declarado contradice a la SEP → escalar), REQUIERE_INFORMACION y
+  FUERA_DE_ALCANCE (el nivel se lee del propio CCT).
+- `ficha_para_experto(cve_mun, cct)`: contrato con el Experto a nivel escuela; sin estadística 911,
+  `escuelas_con_internet = -1` (desconocido).
+- Instrucciones del Evaluador reescritas (con y sin solicitud; alternativa si el Experto rechaza;
+  salida con `Escuela solicitante:` y `Candidato principal:`). Casos C01, C02 y C12 por reglas.
+- Directorio de Servicios Amigables 2023 en la tabla `servicios_gobierno`: nuevo
+  `scripts/2026-12-02-extraer_centros_amigables.py` (PDF → `datos/crudos/servicios_gobierno.csv`):
+  3,279 de 3,281 servicios con clave INEGI (99.9 %), 1,793 municipios con cobertura. También se
+  indexó en el RAG (`centros_amigables`, 890 fragmentos).
+- El servidor MCP recibe `PUBLICOS_DB` del proceso (antes leía siempre el `.env`, así que los evals
+  con base demo consultaban los datos reales).
+- Corrida 1 en vivo (demo; Haiku, Sonnet en el Experto): C02 y C12 correctos; C01 falla porque el
+  Experto no emite "DECISIÓN: APROBADO" tras un audit APROBABLE y el Contactador no pide aprobación.
+
 ### Datos reales, corrección del puntaje y soporte para Claude (Meyer)
 - Catálogo SEP 2026 (`cnct2026.csv`): ya no trae clave de municipio. Nuevo
   `scripts/2026-12-02-adaptar_sep_2026.py` asigna la clave INEGI por (estado, municipio) contra

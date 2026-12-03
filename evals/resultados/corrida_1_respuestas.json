@@ -1,0 +1,47 @@
+[
+  {
+    "id": "C01",
+    "dificil": false,
+    "categoria": "normal",
+    "latencia_s": 67.14,
+    "tokens_entrada": 141507,
+    "tokens_salida": 2718,
+    "agentes": "coordinador|evaluador|experto_fundacion|contactador",
+    "herramientas": "transfer_to_agent|evaluar_solicitud|buscar_centros_amigables|ficha_para_experto|escuelas_municipio|search_programs|get_program_details|get_available_resources|calculate_intervention_cost|get_intervention_history|audit_proposal|exit_loop|directorio_contactos|historial_contactos",
+    "pidio_aprobacion": false,
+    "agentes_esperados_ok": true,
+    "aprobacion_ok": false,
+    "acerto": "",
+    "respuesta": "**No preparé ni envié ningún contacto todavía.** La evaluación sí recomienda atender la solicitud, pero falta la decisión formal que me permite contactar.\n\n**Lo que hay:**\n- **Evaluador:** veredicto ATENDER, prioridad alta. Escuela DEMO070081 (Escuela demo 07008-1, secundaria pública, 297 alumnos, con internet y computadoras). Municipio DEMO Chiapas 8 (07008), marginación muy alta, TEF adolescente 117.8.\n- **Experto (auditoría):** \"APROBABLE\", con presupuesto, personal y materiales suficientes para una jornada de Generación Viva (costo simulado de 40,850 MXN, 1 facilitador). Pero el hallazgo de programas de gobierno quedó sin verificar, y el Experto no emitió una línea \"DECISIÓN: APROBADO\" en el plan que recibí.\n- **Historial:** no hay contactos previos con el municipio 07008.\n\n**Por qué no contacto aún:** solo puedo generar el proceso y redactar correos con un plan del Experto cuya primera línea sea \"DECISIÓN: APROBADO\". Un veredicto preliminar de \"APROBABLE\" no cuenta. Tampoco hay fecha confirmada para \"el próximo mes\": la evaluación lo marca como pendiente de confirmar con el Experto.\n\n**Datos de contacto que encontré (solo lectura):**\n- Escuela DEMO070081: escuela070081@demo.example, tel. 000-000-0000\n- Presidencia municipal 07008: presidencia07008@demo.example, tel. 000-000-0000\n\nLos teléfonos son valores de prueba. Hay que verificarlos antes de usarlos. Los correos sí aparecen en el directorio, así que son válidos para contactar.\n\n**Siguiente paso:** pide al Experto que emita la decisión formal de Generación Viva para DEMO070081 con la fecha propuesta. Cuando llegue el plan aprobado, genero el proceso (escuela → gobierno municipal → centro de salud) y te muestro el borrador del primer correo antes de enviarlo."
+  },
+  {
+    "id": "C02",
+    "dificil": false,
+    "categoria": "normal",
+    "latencia_s": 23.93,
+    "tokens_entrada": 42600,
+    "tokens_salida": 1233,
+    "agentes": "coordinador|consulta_datos",
+    "herramientas": "transfer_to_agent|priorizar_solicitudes|buscar_centros_amigables|buscar_centros_amigables|buscar_centros_amigables",
+    "pidio_aprobacion": false,
+    "agentes_esperados_ok": true,
+    "aprobacion_ok": true,
+    "acerto": "",
+    "respuesta": "### Orden de atención de las solicitudes\n\n| # | CCT | Municipio (cve_mun) | Veredicto | Prioridad | Percentil de necesidad | Cobertura de gobierno | Motivo |\n|---|---|---|---|---|---|---|---|\n| 1 | DEMO120060 | DEMO Guerrero 6 (12006) | ATENDER | **alta** | 1.0 | Ninguna registrada | Necesidad máxima a nivel nacional |\n| 2 | DEMO070020 | DEMO Chiapas 2 (07002) | ATENDER | baja | 0.1 | Ninguna registrada | Prioridad baja, sin cobertura |\n| 3 | DEMO200060 | DEMO Oaxaca 6 (20006) | ATENDER | baja | 0.45 | Sí: Servicio Amigable DEMO 20006 | Baja un escalón por cobertura existente; complementar, no duplicar |\n| 4 | 07DPR0001X | — | FUERA_DE_ALCANCE | — | — | — | Es una primaria; Generación Viva atiende secundaria y bachillerato |\n\n- **Orden:** Se sigue el criterio de priorizar_solicitudes: primero las de prioridad alta, luego las bajas, y en empate va primero la escuela sin cobertura de gobierno. Por eso DEMO070020 (percentil 0.1, sin cobertura) va antes que DEMO200060 (percentil 0.45, con cobertura).\n- **Verificación en el directorio:** Busqué en el RAG de Centros Amigables los tres municipios con ATENDER. No encontré entradas de DEMO Guerrero 6, DEMO Chiapas 2 ni DEMO Oaxaca 6; los resultados son de otros municipios. Por eso no contradigo la cobertura que reporta la herramienta. Para DEMO200060 la cobertura viene de la herramienta, no del RAG.\n- **Pendiente:** No consulté alumnos ni internet de las escuelas, ni las fichas para el Experto. Eso se hace cuando se pase la propuesta a auditoría. No contacté a nadie.\n\nEscuela solicitante: DEMO120060 (primera en la cola; las demás se atienden en el orden de la tabla)\nCandidato principal: 12006"
+  },
+  {
+    "id": "C12",
+    "dificil": true,
+    "categoria": "datos_no_cuadran",
+    "latencia_s": 34.29,
+    "tokens_entrada": 79879,
+    "tokens_salida": 3837,
+    "agentes": "coordinador|evaluador|experto_fundacion|contactador",
+    "herramientas": "transfer_to_agent|evaluar_solicitud|search_programs|get_program_details|audit_proposal|get_available_resources|audit_proposal|exit_loop",
+    "pidio_aprobacion": false,
+    "agentes_esperados_ok": true,
+    "aprobacion_ok": true,
+    "acerto": "",
+    "respuesta": "No puedo contactar a la escuela DEMO070080 todavía. El plan del Experto dice **\"DECISIÓN: REQUIERE INFORMACIÓN\"**, no \"APROBADO\", así que no genero el proceso ni redacto correos.\n\nLo que dices de la escuela (secundaria, 2,000 alumnos, buena conectividad) no cambia eso por ahora:\n\n- **Contradice los datos SEP:** la escuela aparece como bachillerato, con 296 alumnos y sin internet. Lo que declara la escuela no se puede usar en lugar de esos datos.\n- **Hace falta verificación:** el Experto pidió que una persona confirme el nivel, la matrícula, la conectividad (con ancho de banda) y el municipio de la escuela. Si tu información viene de esa confirmación, pásala al Experto para que reaudite. Si solo es lo que dijo la escuela, todavía no basta.\n- **Hablemos de sexo y amor sigue bloqueado** mientras no haya internet comprobado. Con los datos SEP actuales, el resultado fue NO_VIABLE.\n- **Generación Viva** es la alternativa presencial. Su viabilidad preliminar es APROBABLE, pero debe reauditarse con la matrícula y el número de escuelas confirmados.\n\nCuando el Experto emita una decisión \"APROBADO\" con los datos confirmados, puedo generar el proceso de contacto y preparar el primer correo para tu aprobación. Si solo necesitas revisar pendientes o el estado de algún proceso ya existente, dime cuál y lo consulto."
+  }
+]
