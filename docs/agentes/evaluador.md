@@ -3,6 +3,8 @@
 > Sección individual del reporte (13 pts). Borrador con lo implementado; Meyer debe revisarlo,
 > agregar fallos de evals con traza y su red teaming.
 
+> **Principios de arquitectura (se aplican siempre):** [docs/2026-12-03-principios-arquitectura.md](../2026-12-03-principios-arquitectura.md)
+
 ## Rol y alcance
 **Problema:** México Vivo recibe solicitudes de jornadas que atiende con un equipo de 7 educadores,
 sin un criterio documentado que combine necesidad del municipio, servicios de gobierno existentes
