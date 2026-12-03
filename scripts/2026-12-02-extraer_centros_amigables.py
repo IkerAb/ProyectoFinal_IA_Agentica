@@ -65,6 +65,9 @@ ALIAS = {
     ("Veracruz", "medellin"): "medellin de bravo",
     ("Veracruz", "sayula"): "sayula de aleman",
     ("Veracruz", "zontecomatlan"): "zontecomatlan de lopez y fuentes",
+    # Única fila sin sufijo de distrito (p. 104, unidad "Puerto Escondido"): Puerto Escondido está en
+    # San Pedro Mixtepec del distrito 22 (Juquila), no en el del distrito 26. Decisión de Meyer, 2026-12-02.
+    ("Oaxaca", "san pedro mixtepec"): "san pedro mixtepec dto 22",
 }
 
 
