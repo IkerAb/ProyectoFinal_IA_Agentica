@@ -33,13 +33,11 @@ de la SEP, que se publica por ciclo escolar y por CCT.
 - [ ] **Criterio real de México Vivo** (Meyer, 2026-12-03): preguntar si hoy usan algún criterio
   para decidir qué solicitudes de jornadas atienden. Sirve para justificar el proceso ante el
   profesor.
-- [ ] **Experto** (Iker):
-  - Emitir "DECISIÓN: APROBADO" cuando `audit_proposal` da APROBABLE. Por eso falla C01 en la
-    corrida 1.
-  - Tratar el costo como indeterminado si `alumnos_desconocidos` es verdadero.
-  - No rechazar por cobertura de gobierno (ya baja la prioridad un escalón).
-  - Si el Evaluador no da ATENDER ("Candidato principal: ninguno"), cerrar con REQUIERE
-    INFORMACIÓN.
+- [x] ~~**Experto** (Iker)~~ — resuelto en Experto v2 (Iker, 2026-12-03; ver CHANGELOG):
+  - ~~Emitir "DECISIÓN: APROBADO"~~ → `registrar_decision` escribe el plan en código; C01 pasa en vivo.
+  - ~~Costo con `alumnos_desconocidos`~~ → se reporta como cota máxima (cupo del programa).
+  - ~~No rechazar por cobertura de gobierno~~ → es condición, no rechazo.
+  - ~~"Candidato principal: ninguno"~~ → `recibir_candidatos` da `sin_candidato` → REQUIERE INFORMACIÓN.
 - [ ] **Ruteo del coordinador** (Iker): en `mexico_vivo/agent.py`, que "responder la solicitud de
   una escuela" vaya a `intervencion` y "ordenar una lista de solicitudes" a `consulta_datos`.
 - [ ] **Dzitbalché (Campeche):** su Centro Amigable queda sin clave porque el municipio se creó

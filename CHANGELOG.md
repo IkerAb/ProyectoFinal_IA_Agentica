@@ -4,6 +4,27 @@ Formato: una entrada por cambio relevante, con autor. El **cambio entre corrida 
 los evals** debe quedar aquí explícito (qué se cambió, en qué agente, por qué).
 
 ## [Sin publicar]
+### Experto de la Fundación v2 (Iker, con Claude Code)
+- Recibe los candidatos con `recibir_candidatos`: lee `state["candidatos"]`, saca
+  `Candidato principal` / `Escuela solicitante` y vuelve a leer las cifras de la base (no del texto).
+  También marca instrucciones incrustadas.
+- `disenar_intervencion(cve_mun, cct, program_id)`: diseña la intervención viable probando cada
+  programa contra población, nivel, internet, historial y recursos. Reduce el alcance si no alcanza
+  y explica por qué. Si el programa pedido no sirve, no lo cambia solo: lo escala con una alternativa.
+- **Arreglo de C01 (corrida 1):** `registrar_decision` reemplaza a `exit_loop` + `output_key`. Escribe
+  el plan en el estado en código (`revision_experto` + `plan_experto`) y cierra el ciclo; un
+  APROBADO se vuelve a verificar y se bloquea si no pasa las reglas o si la propuesta trae
+  instrucciones incrustadas. Respaldo `after_agent_callback`: el plan nunca queda vacío.
+- `audit_proposal` audita cifras contra la SEP (DISCREPANCIA), escuelas por `ccts`, nivel y
+  población; la cobertura de gobierno ya no bloquea (México Vivo complementa).
+- Personal de otros estados completa al local; estados en forma canónica. Matrícula desconocida
+  (SEP sin 911) → costo con cota máxima por el cupo del programa.
+- Modo consulta (ruta `consulta_fundacion`) sin herramientas de decisión.
+- Datos: tabla `requisitos_programa` (SIMULADO, valores fijos: no cambia otras cifras de la semilla 42).
+  Regenerar con `python scripts/generar_datos_sinteticos.py`.
+- `tests/test_experto.py` (31 pruebas). En vivo con Gemini: C01 correcto (aprobado → el Contactador
+  pide aprobación), C13 y C14 sin contacto.
+
 ### Evaluador por solicitudes de escuelas (Meyer, con Claude Code)
 - Por los comentarios del profesor, el proceso parte de lo que México Vivo ya hace: una escuela
   solicita una jornada o taller y hay que decidir si se atiende. Nuevas herramientas MCP
