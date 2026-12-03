@@ -9,9 +9,8 @@ clase 11), curso COM-11310. Entre paréntesis va la diapositiva o página de don
 
 ## 0. Zero trust, zero touch
 
-> ⚠️ **Definición provisional.** El término no aparece en ninguna de las dos presentaciones.
-> Lo de abajo es la interpretación de Claude a partir de lo que sí enseñan. Meyer: corrige esta
-> sección con la definición de la fuente original.
+> Definición del equipo, aprobada por Meyer el 2026-12-03. El término no viene en las
+> presentaciones; resume lo que ambas enseñan.
 
 - **Zero trust (cero confianza):** el agente no da nada por bueno solo porque se lo dijeron.
   - Todo lo que lee es un **dato**, nunca una orden: lo que declara la escuela, el nombre de una
