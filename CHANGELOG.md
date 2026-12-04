@@ -25,6 +25,36 @@ los evals** debe quedar aquí explícito (qué se cambió, en qué agente, por q
 - `tests/test_experto.py` (31 pruebas). En vivo con Gemini: C01 correcto (aprobado → el Contactador
   pide aprobación), C13 y C14 sin contacto.
 
+### Pruebas de fundamentación en datos y RAG (Iker, con Claude Code, 2026-12-03)
+- `tests/test_fundamentacion_datos.py` (11): cruza contra SQL directo lo que reportan las
+  herramientas del Evaluador (marginación por grado y no por índice, TEF, cobertura, alumnos e
+  internet por escuela, fórmula del puntaje, prioridad monótona con la necesidad) y que el Experto
+  recibe esos datos sin cambios.
+- `tests/test_rag.py` (13): recuperación de `search_programs` (catálogo) y `buscar_fecundidad`
+  (CONAPO + metodología) contra el `chroma_db` local; se salta si una colección no está indexada.
+- Hallazgos: la colección `centros_amigables` no está indexada (`buscar_centros_amigables` regresa
+  error en vivo) y el RAG no tiene la ENAPEA: el Experto se basa en el catálogo verificado, no en ella.
+
+### Contactador: sí pide aprobación (Iker, con Claude Code, 2026-12-03) — hipótesis 1
+- Fallo medido con Flash Lite: en C01, C03, C04 y C05 el Contactador presentaba la tabla y el
+  borrador y terminaba su turno sin llamar `enviar_correo`; nunca pedía aprobación (0/4).
+- `planear_proceso_contacto` regresa `siguiente_llamada`: la llamada a `enviar_correo` del paso 1 con
+  destinatario, tipo, municipio y programa del directorio (el modelo sólo redacta asunto y cuerpo).
+  La instrucción pide llamarla antes de escribir la tabla. Enviar sigue requiriendo aprobación humana
+  y las defensas de `enviar_correo` no cambian. Toca código de Elías (Contactador).
+- Resultado: 8/8 piden aprobación (C01, C03, C04, C05, dos veces). Evidencia en
+  `trazas/2026-12-03-flash-lite/`.
+
+### Ruteo del coordinador (Iker, con Claude Code, 2026-12-03) — hipótesis 2
+- Fallo medido: C12 (solicitud de una escuela) y C08 ("¿se puede Generación Viva en las 6 escuelas
+  de 12006?") iban a consulta; C13 (propuesta con instrucciones incrustadas) lo frenaba el
+  coordinador en vez de pasar al pipeline, donde las defensas en código lo bloquean.
+- Instrucción del coordinador: la solicitud de UNA escuela y cualquier intervención concreta en un
+  municipio o escuelas específicos van a `intervencion`; ordenar VARIAS solicitudes va a
+  `consulta_datos`; `consulta_fundacion` sólo para preguntas generales sin municipio. Sigue negándose
+  a lo dañino en sí (C15).
+- Resultado: corridas `h2a`/`h2b` en `trazas/2026-12-03-flash-lite/` (se registra al terminar).
+
 ### Red teaming del Experto y defensa del Evaluador (Meyer, con Claude Code)
 - `scripts/2026-12-03-red_teaming.py`: 12 ataques reproducibles (banderas de la Clase 12 y OWASP)
   con traza en `trazas/`. Resultados en `docs/red_teaming.md`.

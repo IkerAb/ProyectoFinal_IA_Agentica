@@ -45,8 +45,15 @@ de la SEP, que se publica por ciclo escolar y por CCT.
   - ~~"Candidato principal: ninguno"~~ → `recibir_candidatos` da `sin_candidato` → REQUIERE INFORMACIÓN.
   - ~~**Red teaming E3:** `audit_proposal` truena con `KeyError: 'viable'` si `n_escuelas=0`~~
     → era de la v1 (main); en la v2 regresa NO_VIABLE con un hallazgo BLOQUEANTE, sin error.
-- [ ] **Ruteo del coordinador** (Iker): en `mexico_vivo/agent.py`, que "responder la solicitud de
-  una escuela" vaya a `intervencion` y "ordenar una lista de solicitudes" a `consulta_datos`.
+- [x] ~~**Ruteo del coordinador** (Iker): en `mexico_vivo/agent.py`, que "responder la solicitud de
+  una escuela" vaya a `intervencion` y "ordenar una lista de solicitudes" a `consulta_datos`.~~
+  Hecho (Iker, 2026-12-03; ver CHANGELOG, hipótesis 2).
+- [ ] **Indexar Centros Amigables** (Meyer/Iker, 2026-12-03): la colección `centros_amigables` no
+  está en `chroma_db/` y `buscar_centros_amigables` regresa error en vivo. El PDF oficial está en
+  gob.mx (Directorio de Servicios Amigables 2023); los scripts ya existen. No se agregó data todavía.
+- [ ] **ENAPEA en el RAG del Experto** (Iker, 2026-12-03): no está indexada; el Experto decide con el
+  catálogo verificado. Propuesta: indexar los PDFs oficiales y una herramienta `buscar_enapea` que
+  sólo cite (no decide). Apoya los pendientes de supuestos y del enfoque del reporte.
 - [ ] **Dzitbalché (Campeche):** su Centro Amigable queda sin clave porque el municipio se creó
   después del IMM 2020. Se resuelve cuando haya catálogo de municipios más reciente.
 - [ ] **Evals** (Meyer): guardar en `trazas/` la traza del fallo de C01 y llenar la columna
