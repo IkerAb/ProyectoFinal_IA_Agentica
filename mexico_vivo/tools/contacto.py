@@ -141,9 +141,22 @@ def planear_proceso_contacto(cve_mun: str, programa_id: str, ccts: str = "") -> 
         omitidos.append({"nombre": ", ".join(sorted(objetivo - {e['id'] for e in escuelas})),
                          "motivo": "CCT no encontrado en el directorio del municipio"})
     seguimiento = (_hoy() + timedelta(days=DIAS_PRIMER_SEGUIMIENTO)).isoformat()
-    return {"status": "ok" if pasos else "vacio", "cve_mun": cve_mun, "programa_id": programa_id,
-            "pasos": pasos, "omitidos": omitidos, "primer_seguimiento": seguimiento,
-            "nota": "Cada envío requiere aprobación humana por separado."}
+    r = {"status": "ok" if pasos else "vacio", "cve_mun": cve_mun, "programa_id": programa_id,
+         "pasos": pasos, "omitidos": omitidos, "primer_seguimiento": seguimiento,
+         "nota": "Cada envío requiere aprobación humana por separado."}
+    if pasos:
+        # Corrida 0: el modelo presentaba la tabla y terminaba su turno sin llamar enviar_correo,
+        # así que nunca pedía aprobación. Se le da la llamada del paso 1 ya armada (datos del
+        # directorio, no del modelo); sólo redacta asunto y cuerpo. Enviar sigue requiriendo humano.
+        p = pasos[0]
+        r["siguiente_llamada"] = {
+            "herramienta": "enviar_correo",
+            "args": {"destinatario": p["email"], "tipo_destinatario": p["tipo"], "cve_mun": cve_mun,
+                     "programa_id": programa_id, "asunto": "<redáctalo>", "cuerpo": "<redáctalo>"},
+            "instruccion": "Llama enviar_correo AHORA con estos argumentos y tu asunto/cuerpo. "
+                           "No termines tu turno sólo con texto: la ventana de aprobación le muestra "
+                           "el borrador a la persona, que decide si se envía."}
+    return r
 
 
 def estado_proceso(cve_mun: str = "", programa_id: str = "") -> dict:

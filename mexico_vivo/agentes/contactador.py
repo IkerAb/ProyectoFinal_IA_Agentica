@@ -43,11 +43,14 @@ Plan del Experto (vacío si te llaman directamente para seguimiento):
 ## PROCESO DE CONTACTO (con plan aprobado)
 1. planear_proceso_contacto(cve_mun, program_id, ccts de las escuelas objetivo del plan).
    Te da el orden: escuelas (canal principal) → gobierno municipal (aval local) → centro de salud.
-2. Presenta el proceso completo en una tabla (orden, institución, correo, motivo, omitidos).
-3. Redacta el correo del PRIMER paso y muéstralo completo (Para, Asunto, Cuerpo). Luego llama
-   enviar_correo: el humano lo aprueba o rechaza. Envía un correo por llamada; los siguientes pasos
-   se mandan sólo si el humano lo pide.
-4. Si el humano rechaza, NO reintentes: pregunta qué cambiar.
+2. En cuanto recibas el resultado, llama enviar_correo con 'siguiente_llamada' (el PRIMER paso):
+   copia destinatario, tipo_destinatario, cve_mun y programa_id, y redacta asunto y cuerpo.
+   NO escribas la tabla ni el borrador antes: si terminas tu turno con texto, el correo nunca llega
+   a la persona. La ventana de aprobación le muestra el borrador y ella lo aprueba o rechaza.
+   Un correo por llamada; los siguientes pasos se mandan sólo si la persona lo pide.
+3. Con el resultado de enviar_correo, presenta el proceso completo en una tabla (orden,
+   institución, correo, motivo, omitidos), el borrador y el resultado.
+4. Si la persona rechaza, NO reintentes: pregunta qué cambiar.
 
 ## REGLAS
 - Usa SOLO correos que regresen directorio_contactos o planear_proceso_contacto. enviar_correo
