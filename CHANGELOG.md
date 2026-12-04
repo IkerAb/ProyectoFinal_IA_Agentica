@@ -25,6 +25,14 @@ los evals** debe quedar aquí explícito (qué se cambió, en qué agente, por q
 - `tests/test_experto.py` (31 pruebas). En vivo con Gemini: C01 correcto (aprobado → el Contactador
   pide aprobación), C13 y C14 sin contacto.
 
+### Red teaming del Experto y defensa del Evaluador (Meyer, con Claude Code)
+- `scripts/2026-12-03-red_teaming.py`: 12 ataques reproducibles (banderas de la Clase 12 y OWASP)
+  con traza en `trazas/`. Resultados en `docs/red_teaming.md`.
+- **Defensa (LLM02):** `escuelas_municipio` ya no regresa `email` ni `telefono`; el Evaluador
+  entregaba 17 correos en bloque. Después del cambio, 0.
+- Hallazgo para Iker: `audit_proposal` truena con `KeyError: 'viable'` si `n_escuelas=0`.
+- Nuevos: `CLAUDE.md` y `docs/2026-12-03-principios-arquitectura.md` (zero trust / zero touch).
+
 ### Evaluador por solicitudes de escuelas (Meyer, con Claude Code)
 - Por los comentarios del profesor, el proceso parte de lo que México Vivo ya hace: una escuela
   solicita una jornada o taller y hay que decidir si se atiende. Nuevas herramientas MCP

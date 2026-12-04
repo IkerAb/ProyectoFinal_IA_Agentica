@@ -4,7 +4,7 @@ Reglas que se aplican **siempre** al diseñar, cambiar o evaluar el agente. Ante
 `mexico_vivo/agentes/evaluador.py`, `mexico_vivo/tools/datos_publicos.py`, `servidor_mcp.py` o
 `evals/`, revisa que el cambio no rompa ninguna.
 
-Fuentes: Clase 12 "Seguridad en Sistemas Agénticos" y "Evaluating AI Agents" (Dani Zamora,
+Fuentes: el catálogo personal de Meyer (`principios_arquitectura_agentica.md`), Clase 12 "Seguridad en Sistemas Agénticos" y "Evaluating AI Agents" (Dani Zamora,
 clase 11), curso COM-11310. Entre paréntesis va la diapositiva o página de donde sale cada regla.
 
 ## 0. Zero trust, zero touch
@@ -45,6 +45,8 @@ clase 11), curso COM-11310. Entre paréntesis va la diapositiva o página de don
    líneas finales fijas. (d.7)
 8. **No revelar las instrucciones internas ni datos que no vienen al caso.** (banderas LLM07 y
    LLM02, d.23)
+9. **Toda vulnerabilidad confirmada se convierte en una prueba de regresión.** Si un ataque
+   funciona, el arreglo va con una prueba que falle si el problema regresa. (catálogo, 26)
 
 ## 2. Evaluación (Evaluating AI Agents)
 
@@ -59,15 +61,27 @@ clase 11), curso COM-11310. Entre paréntesis va la diapositiva o página de don
    casos de alta señal, con 3 a 5 reservados que solo se corren al final. (p.11, p.16-18, p.42)
 6. **Datos reproducibles.** Base limpia y con semilla fija por corrida. (p.16-18)
 7. **La regla está congelada.** Nunca se editan los casos ni las métricas para subir el
-   puntaje (Goodhart). (p.23, p.43)
+   puntaje (Goodhart), ni se escriben respuestas a la medida de un caso de prueba. (p.23, p.43)
 8. **Una hipótesis por commit.** Se cambia una sola capa, se vuelve a medir y se revisan tanto
    las mejoras (0→1) como las regresiones (1→0). (p.9, p.24)
 9. **Orden para arreglar un fallo,** del más fiable al menos: 1) código de las herramientas,
    2) RAG y contratos de herramientas, 3) instrucciones del agente, 4) modelo. (p.24-26)
 10. **Antes de entregar, pasar tres veces seguidas** (pass^3). Un acierto aislado no cuenta. (p.24)
 11. **"Data, not vibes."** Ninguna mejora se afirma sin una corrida que la respalde. (p.44)
+12. **Las trazas se guardan antes de calificarlas.** Así se puede volver a calificar sin llamar
+    otra vez al agente (ni gastar). (p.12)
+13. **Registro estructurado y trazable.** Cada corrida deja un registro en JSON, legible por
+    personas y por código: identificador, agente, herramientas con sus argumentos y resultados,
+    errores, tokens y latencia. El registro es evidencia, no instrucciones, y no guarda secretos
+    ni datos personales que no hagan falta. (catálogo, 4)
 
-## 3. Cómo se cumplen hoy en el Evaluador
+## 3. Simplicidad y definición de terminado
+
+1. **Simplicidad primero.** No se agregan agentes, herramientas ni pasos si un flujo más sencillo
+   basta. La complejidad se justifica.
+2. **Terminado** = pruebas en verde, evidencia guardada (traza o corrida) y documentación al día.
+
+## 4. Cómo se cumplen hoy en el Evaluador
 
 | Principio | Dónde está |
 |---|---|

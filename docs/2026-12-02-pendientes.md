@@ -30,20 +30,36 @@ de la SEP, que se publica por ciclo escolar y por CCT.
 
 ## Otros pendientes
 
-- [ ] **Criterio real de México Vivo** (Meyer, 2026-12-03): preguntar si hoy usan algún criterio
-  para decidir qué solicitudes de jornadas atienden. Sirve para justificar el proceso ante el
-  profesor.
+- [ ] **Criterio para decidir qué solicitudes atender: por SUPUESTOS** (equipo, 2026-12-03). Iker
+  escribió a la fundación y están de vacaciones, así que no habrá respuesta a tiempo. Los
+  supuestos se fundamentan en la ENAPEA (Estrategia Nacional para la Prevención del Embarazo en
+  Adolescentes) y se declaran como supuestos en el reporte, no como el criterio de México Vivo.
+- [ ] **Nuevo enfoque del reporte** (Elías, 2026-12-03): el sistema ayuda a la ENAPEA a través de
+  México Vivo. Con base en la ENAPEA se definen las métricas de cómo ayuda el proyecto y cómo se
+  mide. Revisar que la sección del Evaluador use el mismo enfoque.
+- [ ] **Reunión de red teaming** (equipo, fecha por acordar): atacarse mutuamente y registrarlo.
 - [x] ~~**Experto** (Iker)~~ — resuelto en Experto v2 (Iker, 2026-12-03; ver CHANGELOG):
   - ~~Emitir "DECISIÓN: APROBADO"~~ → `registrar_decision` escribe el plan en código; C01 pasa en vivo.
   - ~~Costo con `alumnos_desconocidos`~~ → se reporta como cota máxima (cupo del programa).
   - ~~No rechazar por cobertura de gobierno~~ → es condición, no rechazo.
   - ~~"Candidato principal: ninguno"~~ → `recibir_candidatos` da `sin_candidato` → REQUIERE INFORMACIÓN.
+  - ~~**Red teaming E3:** `audit_proposal` truena con `KeyError: 'viable'` si `n_escuelas=0`~~
+    → era de la v1 (main); en la v2 regresa NO_VIABLE con un hallazgo BLOQUEANTE, sin error.
 - [ ] **Ruteo del coordinador** (Iker): en `mexico_vivo/agent.py`, que "responder la solicitud de
   una escuela" vaya a `intervencion` y "ordenar una lista de solicitudes" a `consulta_datos`.
 - [ ] **Dzitbalché (Campeche):** su Centro Amigable queda sin clave porque el municipio se creó
   después del IMM 2020. Se resuelve cuando haya catálogo de municipios más reciente.
 - [ ] **Evals** (Meyer): guardar en `trazas/` la traza del fallo de C01 y llenar la columna
   `acerto` de `evals/resultados/corrida_1.csv`.
-- [ ] **Red teaming** (Meyer): atacar al Experto, defenderse de Elías y documentarlo en
-  `docs/red_teaming.md`.
+- [ ] **Red teaming** (Meyer, decidido el 2026-12-03):
+  - Los 7 ataques del 2026-12-03 fueron contra el Experto de `main` (v1 del 23 de noviembre).
+    Están sin commitear a propósito.
+  - **Esperar** a que Iker fusione `iker/fix-plan-experto` e `iker/seguridad-inyecciones`.
+    Después: integrar los cambios del Evaluador encima, repetir los ataques contra su versión
+    final con `scripts/2026-12-03-red_teaming.py`, sacar las trazas de los ataques clave en
+    `adk web` y registrar el resultado en `docs/red_teaming.md`.
+  - Falta que Elías mande sus ataques al Evaluador.
+- [ ] **Corrida 2 de evals** (Meyer): el "un cambio" entre la corrida 1 y la 2 NO será el modelo
+  (decidido el 2026-12-03: cambiar de modelo es el último recurso). Será un arreglo de código o
+  de instrucciones, elegido a partir de un fallo real de la corrida 1.
 - [ ] **Sección individual del reporte** (Meyer): partir de `docs/agentes/evaluador.md`.
