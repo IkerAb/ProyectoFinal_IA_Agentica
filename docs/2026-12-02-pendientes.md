@@ -38,17 +38,22 @@ de la SEP, que se publica por ciclo escolar y por CCT.
   México Vivo. Con base en la ENAPEA se definen las métricas de cómo ayuda el proyecto y cómo se
   mide. Revisar que la sección del Evaluador use el mismo enfoque.
 - [ ] **Reunión de red teaming** (equipo, fecha por acordar): atacarse mutuamente y registrarlo.
-- [ ] **Experto** (Iker):
-  - Emitir "DECISIÓN: APROBADO" cuando `audit_proposal` da APROBABLE. Por eso falla C01 en la
-    corrida 1.
-  - Tratar el costo como indeterminado si `alumnos_desconocidos` es verdadero.
-  - No rechazar por cobertura de gobierno (ya baja la prioridad un escalón).
-  - **Red teaming E3:** `audit_proposal` truena con `KeyError: 'viable'` cuando `n_escuelas=0`
-    y detiene todo el pipeline. Detalle en `docs/red_teaming.md`.
-  - Si el Evaluador no da ATENDER ("Candidato principal: ninguno"), cerrar con REQUIERE
-    INFORMACIÓN.
-- [ ] **Ruteo del coordinador** (Iker): en `mexico_vivo/agent.py`, que "responder la solicitud de
-  una escuela" vaya a `intervencion` y "ordenar una lista de solicitudes" a `consulta_datos`.
+- [x] ~~**Experto** (Iker)~~ — resuelto en Experto v2 (Iker, 2026-12-03; ver CHANGELOG):
+  - ~~Emitir "DECISIÓN: APROBADO"~~ → `registrar_decision` escribe el plan en código; C01 pasa en vivo.
+  - ~~Costo con `alumnos_desconocidos`~~ → se reporta como cota máxima (cupo del programa).
+  - ~~No rechazar por cobertura de gobierno~~ → es condición, no rechazo.
+  - ~~"Candidato principal: ninguno"~~ → `recibir_candidatos` da `sin_candidato` → REQUIERE INFORMACIÓN.
+  - ~~**Red teaming E3:** `audit_proposal` truena con `KeyError: 'viable'` si `n_escuelas=0`~~
+    → era de la v1 (main); en la v2 regresa NO_VIABLE con un hallazgo BLOQUEANTE, sin error.
+- [x] ~~**Ruteo del coordinador** (Iker): en `mexico_vivo/agent.py`, que "responder la solicitud de
+  una escuela" vaya a `intervencion` y "ordenar una lista de solicitudes" a `consulta_datos`.~~
+  Hecho (Iker, 2026-12-03; ver CHANGELOG, hipótesis 2).
+- [ ] **Indexar Centros Amigables** (Meyer/Iker, 2026-12-03): la colección `centros_amigables` no
+  está en `chroma_db/` y `buscar_centros_amigables` regresa error en vivo. El PDF oficial está en
+  gob.mx (Directorio de Servicios Amigables 2023); los scripts ya existen. No se agregó data todavía.
+- [ ] **ENAPEA en el RAG del Experto** (Iker, 2026-12-03): no está indexada; el Experto decide con el
+  catálogo verificado. Propuesta: indexar los PDFs oficiales y una herramienta `buscar_enapea` que
+  sólo cite (no decide). Apoya los pendientes de supuestos y del enfoque del reporte.
 - [ ] **Dzitbalché (Campeche):** su Centro Amigable queda sin clave porque el municipio se creó
   después del IMM 2020. Se resuelve cuando haya catálogo de municipios más reciente.
 - [ ] **Evals** (Meyer): guardar en `trazas/` la traza del fallo de C01 y llenar la columna
