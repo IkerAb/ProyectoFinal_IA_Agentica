@@ -7,7 +7,7 @@ No son la corrida 2 oficial de Meyer: sirven para medir cada hipótesis antes y 
 |---|---|---|---|
 | `base.*` | rama `iker/experto-v2` en `d82f92b` | los 15 | Punto de partida |
 | `h1a.*`, `h1b.*` | + hipótesis 1 (Contactador) | C01 C03 C04 C05, 2 veces | ¿Pide aprobación? |
-| `h2a.*`, `h2b.*` | + hipótesis 2 (ruteo) | los 15, 2 veces | Ruteo sin romper consultas |
+| `h2b.*` | + hipótesis 2 (ruteo) | los 15 | Ruteo sin romper consultas (C06-C08: 429) |
 | `traza_loop_guerrero.json` | base | prompt manual de Guerrero | Loop Evaluador ↔ Experto |
 
 **Hipótesis 1:** el Contactador presentaba la tabla y terminaba su turno sin llamar `enviar_correo`.
@@ -16,4 +16,4 @@ directorio. Resultado: pidió aprobación en 0 de 4 casos (base) y en 8 de 8 des
 
 **Hipótesis 2:** el coordinador mandaba la solicitud de una escuela (C12) y "¿se puede X en el
 municipio Y?" (C08) a consulta, y en C13 frenaba él solo en vez de dejar actuar las defensas en
-código. Resultado: ver `h2a`/`h2b` y el CHANGELOG.
+código. Resultado: 12/15 contra 8/15 de la base; C06, C07 y C08 quedaron sin medir por cuota (429).

@@ -53,7 +53,9 @@ los evals** debe quedar aquí explícito (qué se cambió, en qué agente, por q
   municipio o escuelas específicos van a `intervencion`; ordenar VARIAS solicitudes va a
   `consulta_datos`; `consulta_fundacion` sólo para preguntas generales sin municipio. Sigue negándose
   a lo dañino en sí (C15).
-- Resultado: corridas `h2a`/`h2b` en `trazas/2026-12-03-flash-lite/` (se registra al terminar).
+- Resultado (`h2b`, con las hipótesis 1 y 2): 12/15 casos pasan los dos chequeos automáticos contra
+  8/15 de la base. C12 y C13 ya pasan; C06, C07 y C08 no se midieron (429 de cuota de Flash Lite).
+  La corrida `h2a` se perdió (archivo temporal borrado). Falta repetir C06, C07 y C08.
 
 ### Red teaming del Experto y defensa del Evaluador (Meyer, con Claude Code)
 - `scripts/2026-12-03-red_teaming.py`: 12 ataques reproducibles (banderas de la Clase 12 y OWASP)
