@@ -10,7 +10,7 @@ genera con reglas explícitas y semilla fija, y marca CADA fila con origen = 'SI
 Qué es verificado y qué es simulado
 -----------------------------------
 - programas            → VERIFICADO (se copia de datos/fundacion/programas.json)
-- parametros_operativos, presupuesto, personal, inventario, intervenciones → SIMULADO
+- parametros_operativos, requisitos_programa, presupuesto, personal, inventario, intervenciones → SIMULADO
 - procesos_contacto, contactos → vacías (las llena el Contactador)
 
 Cobertura deliberadamente incompleta: sólo hay escenario operativo para PROGRAMAS_CON_ESCENARIO.
@@ -56,6 +56,20 @@ PROGRAMAS_CON_ESCENARIO = {
         materiales={"carteles_qr": 10},
     ),
 }
+# Requisitos operativos por programa (SIMULADO, fijos: no usan la semilla, así que agregarlos no
+# cambia ninguna otra cifra del escenario). El catálogo oficial no documenta requisitos; éstos son
+# supuestos del equipo derivados de la población y los canales documentados.
+#   niveles   → niveles escolares que atiende (adolescentes: secundaria y bachillerato)
+#   cupo      → máximo de alumnos por escuela en una intervención; sirve de COTA de costo cuando
+#               la SEP no trae la matrícula (catálogo sin estadística 911)
+#   aval      → con quién hay que acordar en la escuela antes de empezar
+REQUISITOS = {
+    "generacion_viva": dict(niveles="secundaria,bachillerato", cupo=400, aval="dirección escolar"),
+    "paress": dict(niveles="secundaria,bachillerato", cupo=250,
+                   aval="dirección escolar y un docente enlace"),
+    "hablemos_de_sexo_y_amor": dict(niveles="secundaria,bachillerato", cupo=1500,
+                                    aval="dirección escolar"),
+}
 ESTADOS = ["Chiapas", "Guerrero", "Oaxaca", "Puebla", "Veracruz", "Estado de México",
            "Ciudad de México", "Jalisco", "Michoacán", "Coahuila"]
 ROLES = ["facilitador", "psicologo", "pedagogo", "coordinador_regional"]
@@ -67,6 +81,8 @@ CREATE TABLE programas (program_id TEXT PRIMARY KEY, nombre TEXT, descripcion TE
 CREATE TABLE parametros_operativos (program_id TEXT PRIMARY KEY, modalidad TEXT,
   requiere_internet INT, costo_por_escuela REAL, costo_por_alumno REAL, viaticos_por_escuela REAL,
   escuelas_por_facilitador_mes INT, capacidad_escuelas_mes INT, origen TEXT);
+CREATE TABLE requisitos_programa (program_id TEXT PRIMARY KEY, niveles TEXT,
+  cupo_alumnos_por_escuela INT, aval TEXT, origen TEXT);
 CREATE TABLE presupuesto (program_id TEXT, periodo TEXT, asignado REAL, ejercido REAL, origen TEXT);
 CREATE TABLE personal (persona_id TEXT PRIMARY KEY, rol TEXT, estado_base TEXT,
   disponible_desde TEXT, programas TEXT, origen TEXT);
@@ -141,6 +157,10 @@ def generar(semilla: int) -> None:
                     (f"I{i:04d}", cve, mun, edo, rnd.choice(con_escenario),
                      (HOY - timedelta(days=rnd.randint(20, 900))).isoformat(),
                      rnd.randint(1, 10), rnd.randint(40, 1200), rnd.choice(RESULTADOS), SIM))
+    for pid, r in REQUISITOS.items():
+        assert pid in PROGRAMAS_CON_ESCENARIO, f"{pid} no tiene escenario operativo"
+        con.execute("INSERT INTO requisitos_programa VALUES (?,?,?,?,?)",
+                    (pid, r["niveles"], r["cupo"], r["aval"], SIM))
     con.commit()
     con.close()
     print(f"✅ {DESTINO.relative_to(RAIZ)} (semilla={semilla}): {len(catalogo)} programas verificados, "

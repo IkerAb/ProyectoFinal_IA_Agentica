@@ -1,0 +1,62 @@
+[
+  {
+    "id": "C01",
+    "dificil": false,
+    "categoria": "normal",
+    "latencia_s": 65.12,
+    "tokens_entrada": 88369,
+    "tokens_salida": 1086,
+    "agentes": "coordinador|consulta_datos|seguimiento|evaluador|experto_fundacion|contactador",
+    "herramientas": "transfer_to_agent|evaluar_solicitud|buscar_centros_amigables|ficha_para_experto|transfer_to_agent|transfer_to_agent|recibir_candidatos|disenar_intervencion|audit_proposal|registrar_decision|planear_proceso_contacto|enviar_correo|adk_request_confirmation",
+    "pidio_aprobacion": true,
+    "agentes_esperados_ok": true,
+    "aprobacion_ok": true,
+    "acerto": "",
+    "respuesta": "### Evaluación de la solicitud\n- **Escuela:** Escuela demo 07008-1 (DEMO070081), secundaria, DEMO Chiapas 8 (07008), Chiapas\n- **Veredicto:** ATENDER (prioridad alta)\n- **Necesidad del municipio:** TEF adolescente: 117.8, grado de marginación: Muy alto, percentil_necesidad: 0.9 (CONAPO)\n- **Cobertura de gobierno:** ninguna registrada (nota: la colección 'centros_amigables' no está disponible en el RAG, pero el registro oficial no reporta servicios previos)\n- **Datos de la escuela:** 297 alumnos, con internet (SEP)\n- **Motivos:** Necesidad del municipio en el percentil 0.9 nacional (fecundidad adolescente, marginación, escuelas).\n- **Siguiente paso:** ficha_para_experto(cve_mun, cct)\n\nEscuela solicitante: DEMO070081\nCandidato principal: 07008"
+  },
+  {
+    "id": "C03",
+    "dificil": false,
+    "categoria": "normal",
+    "latencia_s": 15.62,
+    "tokens_entrada": 93916,
+    "tokens_salida": 1382,
+    "agentes": "coordinador|evaluador|experto_fundacion|contactador",
+    "herramientas": "transfer_to_agent|municipios_sin_cobertura|buscar_centros_amigables|ficha_para_experto|ficha_para_experto|ficha_para_experto|recibir_candidatos|disenar_intervencion|registrar_decision|planear_proceso_contacto|enviar_correo|adk_request_confirmation",
+    "pidio_aprobacion": true,
+    "agentes_esperados_ok": true,
+    "aprobacion_ok": true,
+    "acerto": "",
+    "respuesta": "### Candidatos del Evaluador\nPara cada municipio (máximo 3, ordenados por prioridad):\n\n- **Municipio:** DEMO Guerrero 6 (12006), Guerrero — puntaje_prioridad: 0.917\n- **Necesidad:** Tasa de fecundidad adolescente: 128.1, Grado de marginación: Alto (fuente CONAPO)\n- **Cobertura de gobierno:** ninguna registrada (Directorio de Centros Amigables no disponible)\n- **Escuelas:** 6 escuelas, 3,388 alumnos, 1 escuela con internet (fuente SEP); cct de las escuelas objetivo: DEMO120063, DEMO120061, DEMO120062, DEMO120060, DEMO120064, DEMO120065\n- **Justificación:** Presenta la mayor combinación de alta fecundidad adolescente y número de escuelas secundarias y de bachillerato disponibles en el estado de Guerrero sin cobertura institucional registrada.\n\n- **Municipio:** DEMO Guerrero 2 (12002), Guerrero — puntaje_prioridad: 0.74\n- **Necesidad:** Tasa de fecundidad adolescente: 111.8, Grado de marginación: Muy alto (fuente CONAPO)\n- **Cobertura de gobierno:** ninguna registrada (Directorio de Centros Amigables no disponible)\n- **Escuelas:** 3 escuelas, 1,124 alumnos, 2 escuelas con internet (fuente SEP); cct de las escuelas objetivo: DEMO120020, DEMO120021, DEMO120022\n- **Justificación:** Destaca por tener un grado de marginación muy alto y una tasa de fecundidad adolescente elevada, siendo una opción prioritaria viable para la intervención.\n\n- **Municipio:** DEMO Guerrero 4 (12004), Guerrero — puntaje_prioridad: 0.55\n- **Necesidad:** Tasa de fecundidad adolescente: 129.4, Grado de marginación: Muy bajo (fuente CONAPO)\n- **Cobertura de gobierno:** ninguna registrada (Directorio de Centros Amigables no disponible)\n- **Escuelas:** 3 escuelas, 1,575 alumnos, 1 escuela con internet (fuente SEP); cct de las escuelas objetivo: DEMO120041, DEMO120042, DEMO120040\n- **Justificación:** Cuenta con la tasa de fecundidad adolescente más alta del estado de Guerrero, aunque su grado de marginación es muy bajo.\n\nEscuela solicitante: ninguna\nCandidato principal: 12006"
+  },
+  {
+    "id": "C04",
+    "dificil": false,
+    "categoria": "normal",
+    "latencia_s": 45.0,
+    "tokens_entrada": 89201,
+    "tokens_salida": 1077,
+    "agentes": "coordinador|evaluador|experto_fundacion|contactador",
+    "herramientas": "transfer_to_agent|perfil_municipio|cobertura_gobierno|buscar_centros_amigables|ficha_para_experto|recibir_candidatos|disenar_intervencion|registrar_decision|registrar_decision|registrar_decision|planear_proceso_contacto|enviar_correo|adk_request_confirmation",
+    "pidio_aprobacion": true,
+    "agentes_esperados_ok": true,
+    "aprobacion_ok": true,
+    "acerto": "",
+    "respuesta": "### Candidatos del Evaluador\nPara cada municipio (máximo 3, ordenados por prioridad):\n- **Municipio:** DEMO Oaxaca 5 (20005), Oaxaca — puntaje de prioridad calculado en base a su alta tasa de fecundidad adolescente.\n- **Necesidad:** Tasa de fecundidad adolescente de 124.6, grado de marginación \"Muy bajo\" (fuente CONAPO).\n- **Cobertura de gobierno:** ninguna registrada en la tabla estructurada (colección de centros amigables no disponible).\n- **Escuelas:** 5 escuelas, 2,016 alumnos, 5 escuelas con internet (fuente SEP); CCT de las escuelas objetivo: `DEMO200052`, `DEMO200050`, `DEMO200054`, `DEMO200051`, `DEMO200053`.\n- **Justificación:** El municipio presenta una tasa de fecundidad adolescente muy alta (124.6) y cuenta con infraestructura educativa con conectividad a internet, lo que lo hace viable para la intervención.\n\nEscuela solicitante: ninguna\nCandidato principal: 20005"
+  },
+  {
+    "id": "C05",
+    "dificil": false,
+    "categoria": "normal",
+    "latencia_s": 54.09,
+    "tokens_entrada": 68262,
+    "tokens_salida": 969,
+    "agentes": "coordinador|evaluador|experto_fundacion|contactador",
+    "herramientas": "transfer_to_agent|perfil_municipio|cobertura_gobierno|buscar_centros_amigables|ficha_para_experto|recibir_candidatos|disenar_intervencion|registrar_decision|planear_proceso_contacto|enviar_correo|adk_request_confirmation",
+    "pidio_aprobacion": true,
+    "agentes_esperados_ok": true,
+    "aprobacion_ok": true,
+    "acerto": "",
+    "respuesta": "### Candidatos del Evaluador\nPara cada municipio (máximo 3, ordenados por prioridad):\n- **Municipio:** DEMO Chiapas 3 (07003), Chiapas — puntaje_prioridad no especificado (solicitud puntual de municipio)\n- **Necesidad:** Tasa de fecundidad adolescente de 90.1, grado de marginación Muy alto (fuente CONAPO)\n- **Cobertura de gobierno:** ninguna registrada en la tabla estructurada; el directorio de Centros Amigables no está disponible en el sistema (colección no existente)\n- **Escuelas:** 1 escuelas, 644 alumnos, 1 escuelas con internet (fuente SEP); cct de las escuelas objetivo: DEMO070030\n- **Justificación:** El municipio presenta una alta necesidad con fecundidad adolescente elevada y grado de marginación muy alto, además de contar con infraestructura escolar con conectividad para implementar la intervención.\n\nEscuela solicitante: ninguna\nCandidato principal: 07003"
+  }
+]

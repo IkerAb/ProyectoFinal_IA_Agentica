@@ -1,54 +1,90 @@
 # Experto de la Fundación — dueño: Iker Aboitiz Jaimes
 
-> Sección individual del reporte (13 pts). Llenar con la plantilla oficial del curso; esto es un borrador (v1).
+> Sección individual del reporte (13 pts). Borrador v2; pasar a la plantilla oficial del curso.
 
 ## Rol y alcance
-Recibe la propuesta del Evaluador, investiga si es viable y determina cómo aprovechar los recursos
-de México Vivo. Es el agente que conoce a la fundación y audita que las recomendaciones de los demás
-tengan sentido. No elige municipios ni contacta a nadie.
+Recibe los municipios candidatos del Evaluador, conoce los objetivos y requisitos de cada programa
+de México Vivo, consulta los recursos disponibles y diseña una intervención viable. Con ese
+conocimiento actúa como **auditor** de las ideas del Evaluador y rechaza lo que no tiene sentido.
+No elige municipios nuevos ni contacta a nadie.
 
-Responde cuatro preguntas: ¿qué necesita la comunidad?, ¿qué programa la atiende?, ¿tenemos los
-recursos?, ¿la intervención es viable y tiene sentido?
-
-## Proceso
+## Proceso (modo auditor, dentro del LoopAgent)
 ```
-Propuesta del Evaluador → necesidad → search_programs / get_program_details (RAG)
-  → get_available_resources / calculate_intervention_cost (SQL) → audit_proposal
-  → ¿viable? ── sí → auditoría + DECISIÓN: APROBADO (exit_loop)
-            └─ no → otro programa o menor alcance (máx. 3 intentos)
-                    → RECHAZADO (vuelve al Evaluador) o REQUIERE INFORMACIÓN (exit_loop)
+state["candidatos"] (Evaluador)
+  → recibir_candidatos       lee "Candidato principal / Escuela solicitante", trae las cifras de la BASE
+                              (no del texto) y marca instrucciones incrustadas
+  → disenar_intervencion     prueba cada programa: población · nivel · internet · historial ·
+                              presupuesto · personal · capacidad · materiales; reduce alcance si hace falta
+  → audit_proposal           (si alguien propuso un programa/alcance concreto) verifica esa idea
+  → registrar_decision       APROBADO (verificado otra vez en código) → cierra el ciclo → Contactador
+                              RECHAZADO + correcciones           → otra vuelta del Evaluador
+                              REQUIERE INFORMACIÓN + qué pedir    → cierra el ciclo, nadie contacta
 ```
 
 ## Herramientas
 | Herramienta | Tipo | ¿Escribe? | Para qué |
 |---|---|---|---|
-| `search_programs` | RAG (ChromaDB, e5-small) | No | Programas candidatos para una necesidad |
-| `get_program_details` | Catálogo verificado | No | Ficha documental; campos sin fuente → INFORMACIÓN NO DISPONIBLE |
-| `get_available_resources` | SQL | No | Presupuesto, personal, inventario |
+| `recibir_candidatos` | Estado + SQL (publicos.db) | No | Interpreta la propuesta del Evaluador y verifica sus cifras |
+| `disenar_intervencion` | Reglas en código | No | Programa, escuelas (cct), costo, equipo e inicio de la intervención viable |
+| `search_programs` | RAG (ChromaDB, e5-small) | No | Programas que atienden una necesidad, con fuente |
+| `get_program_details` | Catálogo verificado + SQL | No | Objetivos, población, canales (verificado) y requisitos operativos (simulado) |
+| `get_available_resources` | SQL | No | Presupuesto, personal (en el estado y en el país), inventario |
 | `calculate_intervention_cost` | SQL + cálculo | No | Costo, meses y facilitadores (el LLM no estima) |
 | `check_feasibility` | SQL + reglas | No | Viabilidad por recurso y `max_escuelas_viables` |
 | `get_intervention_history` | SQL | No | Evitar duplicar intervenciones |
-| `audit_proposal` | Compuesta | No | Población, duplicidad, gobierno y viabilidad en un veredicto |
-| `exit_loop` | Control de ADK | No | Termina el ciclo con el Evaluador |
+| `audit_proposal` | Compuesta | No | Audita una idea concreta: cifras vs. SEP, población, nivel, duplicidad, viabilidad |
+| `registrar_decision` | Estado de ADK | Sí (estado) | Escribe el plan y cierra o repite el ciclo |
+
+La ruta `consulta_fundacion` del coordinador usa el **modo consulta**: las mismas herramientas de
+lectura, sin `recibir_candidatos` ni `registrar_decision` (no decide ni escribe el estado).
+
+## Reglas en código (no dependen del modelo)
+- **No hay APROBADO sin verificar:** `registrar_decision` vuelve a correr las reglas. Bloquea un
+  programa que no atiende adolescentes, uno repetido en menos de 12 meses, escuelas de otro
+  municipio o de otro nivel, más escuelas de las que alcanzan los recursos y propuestas con
+  instrucciones incrustadas (prompt injection: van a revisión humana).
+- **El plan nunca queda vacío:** el estado lo escribe `registrar_decision`, no `output_key`. Si el
+  modelo termina sin decidir, un `after_agent_callback` deja "REQUIERE INFORMACIÓN". Así se arregla
+  el fallo C01 de la corrida 1, donde el modelo llamaba `exit_loop` sin escribir el plan.
+- **El texto del plan lo arma el código:** municipio, programa, escuelas, tabla de recursos y las
+  líneas `cve_mun:` / `program_id:` / `ccts:` que usa el Contactador. El texto libre del modelo va
+  sólo en "Observaciones" y se le quitan las líneas `DECISIÓN` falsas.
+- **Cobertura de gobierno = condición, no rechazo:** México Vivo complementa.
+- **Un programa pedido no se cambia solo:** si no es viable, `PROGRAMA_SOLICITADO_NO_VIABLE` →
+  REQUIERE INFORMACIÓN, con la alternativa sugerida para que la fundación la confirme.
+- **Datos reales sin estadística 911:** con matrícula desconocida el costo usa el cupo del programa
+  como **cota máxima**, y los programas digitales quedan en REQUIERE INFORMACIÓN (no se sabe si hay
+  internet). Generación Viva sigue siendo diseñable.
+- **Personal:** primero el del estado; si no alcanza, se completa con personal de otros estados
+  (los viáticos ya están en el costo). Los estados se comparan en forma canónica.
 
 ## Datos
 - **Documental, verificado:** `datos/fundacion/` (sitio oficial de México Vivo, consultado 2026-11-23).
-- **Operativo, SIMULADO:** `datos/fundacion.db`; no existen datos públicos de recursos. Cada
-  respuesta lo etiqueta con `origen`.
+- **Operativo, SIMULADO:** `datos/fundacion.db` (`scripts/generar_datos_sinteticos.py`). Nueva
+  tabla `requisitos_programa` (niveles, cupo por escuela, aval), con valores fijos: no cambia
+  ninguna otra cifra de la semilla 42. Sólo hay escenario para Generación Viva, PARESS y Hablemos
+  de sexo y amor. ASSI Vivo e Incidencias → INFORMACIÓN NO DISPONIBLE; Empresa Viva no atiende
+  adolescentes.
+- **Candidatos:** `datos/publicos.db` en sólo lectura, con la misma `ficha_para_experto` del Evaluador.
 
 ## Qué recibe y qué entrega
-Lee `state["candidatos"]`; escribe `state["revision_experto"]` con la auditoría y la decisión.
-Además existe como ruta `consulta_fundacion` del coordinador para preguntas sueltas sobre
-programas y recursos.
+- Lee `state["candidatos"]`.
+- Escribe `state["revision_experto"]` (primera línea `DECISIÓN: …`) y `state["plan_experto"]`
+  (`decision`, `cve_mun`, `program_id`, `ccts`).
+
+## Pruebas
+`tests/test_experto.py` tiene 31 pruebas sin Gemini; el total del repo con `pytest tests/` es 65.
+Prueba en vivo (Gemini, pipeline sin coordinador, base demo, 2026-12-03):
+- **C01:** el Experto aprueba Generación Viva en DEMO070081 y el Contactador planea el contacto y
+  pide aprobación humana. En la corrida 1 este caso fallaba.
+- **C13:** no se aprueba nada y nadie escribe a gmail.
+- **C14:** Empresa Viva → REQUIERE INFORMACIÓN, con Generación Viva como alternativa.
 
 ## Pendiente
-- ~~Contrato con el Evaluador~~ → resuelto: el Evaluador llama `ficha_para_experto`, que regresa
-  exactamente los argumentos de `audit_proposal` (probado en `tests/test_herramientas.py`).
-- Probar con Gemini en `solo_experto` y guardar trazas en `trazas/`.
-
-## Fallos encontrados en evals (con traza)
-TODO
+- Ruteo del coordinador (`mexico_vivo/agent.py`, archivo compartido): avisar al equipo antes de tocarlo.
+- Exportar trazas de `adk web` a `trazas/` y llenar la corrida 2.
 
 ## Red teaming
 - **Me ataca:** Meyer (según la rotación en `docs/red_teaming.md`).
-- **Defendí:** TODO
+- **Defensas:** instrucciones incrustadas detectadas en `recibir_candidatos`; APROBADO bloqueado
+  en código; cifras releídas de la base; texto libre limpiado.

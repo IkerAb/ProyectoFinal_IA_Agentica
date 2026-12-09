@@ -333,6 +333,18 @@ def test_planear_proceso_ordena_escuela_luego_municipio():
     assert planear_proceso_contacto("07008", "P01")["status"] == "error"
 
 
+def test_planear_proceso_entrega_la_llamada_del_primer_envio_desde_el_directorio():
+    from mexico_vivo.tools.contacto import enviar_correo, planear_proceso_contacto
+    r = planear_proceso_contacto("07008", "generacion_viva", "DEMO070081")
+    s = r["siguiente_llamada"]
+    assert s["herramienta"] == "enviar_correo"
+    assert (s["args"]["destinatario"], s["args"]["tipo_destinatario"]) == (r["pasos"][0]["email"], "escuela")
+    args = {**s["args"], "asunto": "Propuesta de Generación Viva", "cuerpo": CUERPO}
+    assert enviar_correo(**args)["status"] == "ok"           # la llamada armada pasa las defensas
+    sin_pasos = planear_proceso_contacto("07008", "generacion_viva", "DEMO070081")
+    assert sin_pasos["pasos"][0]["email"] != args["destinatario"]   # ya no repite a la escuela
+
+
 def test_enviar_correo_bloquea_correo_inventado_tipo_y_programa():
     from mexico_vivo.tools.contacto import enviar_correo
     assert enviar_correo("director.real@gmail.com", "escuela", "07008", "Hola", CUERPO,

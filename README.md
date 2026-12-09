@@ -15,7 +15,7 @@ coordinador (LlmAgent: enruta cada petición)
 │   ├── LoopAgent "revision_evaluador_experto"  (máx. 3 vueltas)
 │   │   ├── evaluador          (Meyer)  MCP datos públicos + RAG Centros Amigables  → state["candidatos"]
 │   │   └── experto_fundacion  (Iker)   funciones BD fundación + RAG programas      → state["revision_experto"]
-│   │                                    aprueba → exit_loop · rechaza → otra vuelta
+│   │                                    registrar_decision: aprueba/requiere info → cierra · rechaza → otra vuelta
 │   └── contactador            (Elías)  proceso de contacto + enviar_correo 👤 + registrar_seguimiento 👤
 ├── consulta_datos      (Evaluador solo: preguntas de municipios, sin intervención)
 ├── consulta_fundacion  (Experto solo: programas, recursos, costos)
@@ -27,7 +27,7 @@ coordinador (LlmAgent: enruta cada petición)
 | Agente | Dueño | Archivo | Herramientas | Tipo |
 |---|---|---|---|---|
 | Evaluador | Meyer | `mexico_vivo/agentes/evaluador.py` | `municipios_sin_cobertura`, `municipios_prioritarios`, `perfil_municipio`, `escuelas_municipio`, `cobertura_gobierno`, `comparar_municipios`, `ficha_para_experto` · `buscar_centros_amigables`, `buscar_fecundidad` | MCP · RAG |
-| Experto de la Fundación | Iker | `mexico_vivo/agentes/experto.py` | `search_programs`, `get_program_details` · `get_available_resources`, `calculate_intervention_cost`, `check_feasibility`, `get_intervention_history`, `audit_proposal` · `exit_loop` | RAG · Funciones (SQL) |
+| Experto de la Fundación | Iker | `mexico_vivo/agentes/experto.py` | `recibir_candidatos`, `disenar_intervencion`, `audit_proposal` · `search_programs`, `get_program_details` · `get_available_resources`, `calculate_intervention_cost`, `check_feasibility`, `get_intervention_history` · `registrar_decision` | RAG · Funciones (SQL) · Estado |
 | Contactador | Elías | `mexico_vivo/agentes/contactador.py` | `directorio_contactos`, `historial_contactos`, `planear_proceso_contacto`, `estado_proceso`, `contactos_pendientes`, `enviar_correo` 👤, `registrar_seguimiento` 👤 | Funciones |
 
 **Por qué varios agentes:** contextos grandes y separados (datos nacionales vs. conocimiento interno
